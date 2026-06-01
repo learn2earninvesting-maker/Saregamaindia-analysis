@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAREGAMA — Equity Research Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #F8F9FC;
+  --card: #FFFFFF;
+  --card-border: #E2E8F0;
+  --text: #1A1A2E;
+  --text-muted: #64748B;
+  --navy: #0F1F3D;
+  --orange: #E8701A;
+  --green: #16A34A;
+  --red: #DC2626;
+  --amber: #D97706;
+  --blue: #1D4ED8;
+  --nav-bg: #0F1F3D;
+  --nav-text: #FFFFFF;
+  --table-header: #F1F5F9;
+  --table-stripe: #F8FAFC;
+  --table-border: #E2E8F0;
+  --highlight: #FFF3E0;
+  --shadow: 0 1px 3px rgba(0,0,0,0.07);
+}
+[data-theme="dark"] {
+  --bg: #0F172A;
+  --card: #1E293B;
+  --card-border: #334155;
+  --text: #F1F5F9;
+  --text-muted: #94A3B8;
+  --navy: #1E3A5F;
+  --nav-bg: #0A1628;
+  --nav-text: #F1F5F9;
+  --table-header: #1E293B;
+  --table-stripe: #243044;
+  --table-border: #334155;
+  --highlight: #2D1F0A;
+  --shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.6;background:var(--bg);color:var(--text);transition:background .2s,color .2s}
+/* NAV */
+#top-nav{position:sticky;top:0;z-index:100;background:var(--nav-bg);padding:0 12px;display:flex;align-items:center;gap:0;overflow-x:auto;scrollbar-width:none;box-shadow:0 2px 8px rgba(0,0,0,0.25)}
+#top-nav::-webkit-scrollbar{display:none}
+.tab-btn{background:none;border:none;color:rgba(255,255,255,0.7);font-size:12px;padding:14px 12px;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;transition:all .2s;font-weight:500}
+.tab-btn:hover{color:#FFF;background:rgba(255,255,255,0.07)}
+.tab-btn.active{color:#FFF;border-bottom:3px solid var(--orange);font-weight:700}
+#theme-toggle{margin-left:auto;flex-shrink:0;background:rgba(255,255,255,0.12);border:none;color:#FFF;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;white-space:nowrap}
+/* CONTENT */
+.tab-pane{display:none;padding:24px 20px 120px;max-width:1200px;margin:0 auto}
+.tab-pane.active{display:block}
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--card-border);border-radius:10px;padding:20px;box-shadow:var(--shadow);margin-bottom:20px}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:20px}
+.kpi-card{background:var(--card);border:1px solid var(--card-border);border-radius:10px;padding:18px 16px;box-shadow:var(--shadow);text-align:center}
+.kpi-label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);margin-bottom:6px}
+.kpi-value{font-size:22px;font-weight:700;font-family:monospace;color:var(--text)}
+.kpi-spark{margin-top:6px;display:flex;justify-content:center}
+/* SECTION HEADERS */
+.sec-head{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--orange);font-weight:700;border-left:4px solid var(--orange);border-bottom:1px solid var(--card-border);padding:6px 0 6px 10px;margin:24px 0 14px}
+/* TABLES */
+.tbl-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--table-border);margin-bottom:20px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{background:var(--table-header);padding:10px 14px;text-align:left;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);border-bottom:1px solid var(--table-border);white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid var(--table-border);white-space:nowrap;font-family:monospace}
+td.label{font-family:system-ui,-apple-system,sans-serif;font-weight:600;color:var(--text)}
+tr:last-child td{border-bottom:none}
+tr:nth-child(even) td{background:var(--table-stripe)}
+.highlight-col{background:var(--highlight)!important;font-weight:700}
+/* BADGES */
+.badge{display:inline-block;padding:3px 9px;border-radius:12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.badge-high{background:#FEE2E2;color:#991B1B}
+.badge-medium{background:#FEF3C7;color:#92400E}
+.badge-low{background:#DCFCE7;color:#166534}
+.badge-opt{background:#DBEAFE;color:#1E40AF}
+.badge-buy{background:#DCFCE7;color:#166534}
+.badge-acc{background:#FED7AA;color:#9A3412}
+.badge-watch{background:#FEF3C7;color:#92400E}
+.badge-reduce{background:#FCE7F3;color:#9D174D}
+.badge-avoid{background:#E2E8F0;color:#1E293B}
+.badge-clean{background:#DCFCE7;color:#166534}
+.badge-amber-flags{background:#FEF3C7;color:#92400E}
+.badge-red{background:#FEE2E2;color:#991B1B}
+.badge-green{background:#DCFCE7;color:#166534}
+.badge-blue{background:#DBEAFE;color:#1E40AF}
+.badge-neutral{background:#E2E8F0;color:#334155}
+/* VERDICT BIG */
+.verdict-big{font-size:32px;font-weight:800;padding:12px 28px;border-radius:12px;display:inline-block;background:#FED7AA;color:#9A3412;letter-spacing:.05em}
+/* SCENARIO TABLE */
+.scenario-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:20px}
+.sc-card{padding:18px;border-radius:10px;text-align:center}
+.sc-bear{background:#FEF2F2;border:1px solid #FECACA}
+.sc-base{background:#F0FDF4;border:1px solid #BBF7D0}
+.sc-bull{background:#EFF6FF;border:1px solid #BFDBFE}
+.sc-card h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;color:var(--text-muted)}
+.sc-price{font-size:26px;font-weight:800;font-family:monospace}
+.sc-bear .sc-price{color:#DC2626}
+.sc-base .sc-price{color:#16A34A}
+.sc-bull .sc-price{color:#1D4ED8}
+/* RISK HEATMAP */
+.heat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:240px;margin:16px 0}
+.heat-cell{padding:10px 6px;border-radius:4px;font-size:11px;text-align:center;font-weight:600}
+/* CHARTS */
+.chart-wrap{background:var(--card);border:1px solid var(--card-border);border-radius:10px;padding:20px;margin-bottom:20px}
+.chart-wrap h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:16px}
+.chart-half{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+/* TIMELINE */
+.timeline{list-style:none;padding:0}
+.timeline li{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--card-border)}
+.timeline li:last-child{border-bottom:none}
+.tl-date{font-size:12px;color:var(--text-muted);font-family:monospace;width:90px;flex-shrink:0;padding-top:2px}
+.tl-content h4{font-size:14px;font-weight:600;margin-bottom:2px}
+.tl-content p{font-size:13px;color:var(--text-muted)}
+/* TRIGGER CARDS */
+.trigger{background:var(--card);border:1px solid var(--card-border);border-radius:10px;padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.trigger-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.trigger h3{font-size:15px;font-weight:700}
+.trigger-body p{font-size:14px;color:var(--text-muted);margin-bottom:6px}
+.trigger-quant{font-size:13px;font-weight:600;color:var(--green);background:#F0FDF4;padding:4px 10px;border-radius:6px;display:inline-block;margin-bottom:6px}
+.trigger-bear{font-size:13px;color:var(--red);background:#FEF2F2;padding:4px 10px;border-radius:6px;display:inline-block}
+/* RISK CARDS */
+.risk-card{border:1px solid var(--card-border);border-radius:8px;padding:14px;margin-bottom:12px}
+.risk-card h4{font-size:14px;font-weight:700;margin-bottom:6px}
+.risk-card p{font-size:13px;color:var(--text-muted)}
+/* CONCALL */
+.concall-card{background:var(--card);border:1px solid var(--card-border);border-radius:10px;padding:20px;margin-bottom:16px}
+.concall-card h3{font-size:16px;font-weight:700;margin-bottom:4px}
+.concall-meta{font-size:12px;color:var(--text-muted);margin-bottom:12px}
+.qa-row{padding:12px 0;border-bottom:1px solid var(--card-border)}
+.qa-row:last-child{border-bottom:none}
+.qa-q{font-size:13px;font-weight:600;color:var(--navy);margin-bottom:4px}
+[data-theme="dark"] .qa-q{color:#93C5FD}
+.qa-a{font-size:13px;color:var(--text-muted);margin-bottom:4px}
+.qa-imp{font-size:12px;color:var(--orange);font-weight:600}
+/* MONITORABLE */
+.mono-table td:first-child{font-family:system-ui;font-weight:600}
+/* DISCLAIMER */
+.disclaimer-banner{position:fixed;bottom:0;left:0;right:0;background:#D97706;color:#FFF;font-size:12px;text-align:center;padding:8px 20px;z-index:200;line-height:1.4}
+/* SPARKLINES */
+.spark-svg{overflow:visible}
+/* OWNERSHIP */
+.own-bar{display:flex;height:22px;border-radius:4px;overflow:hidden;margin-bottom:6px}
+.own-seg{display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#FFF}
+/* PRINT */
+@media print{
+  #top-nav,#theme-toggle,.disclaimer-banner{display:none!important}
+  .tab-pane{display:block!important;break-inside:avoid;padding:12px 0}
+  body{background:#FFF;color:#000}
+}
+@media(max-width:600px){
+  .scenario-grid{grid-template-columns:1fr}
+  .chart-half{grid-template-columns:1fr}
+  .verdict-big{font-size:24px}
+}
+</style>
+</head>
+<body>
+
+<nav id="top-nav">
+  <button class="tab-btn active" onclick="showTab(0)">Exec Summary</button>
+  <button class="tab-btn" onclick="showTab(1)">Overview</button>
+  <button class="tab-btn" onclick="showTab(2)">Business</button>
+  <button class="tab-btn" onclick="showTab(3)">Industry</button>
+  <button class="tab-btn" onclick="showTab(4)">Financials</button>
+  <button class="tab-btn" onclick="showTab(5)">Growth</button>
+  <button class="tab-btn" onclick="showTab(6)">Estimates</button>
+  <button class="tab-btn" onclick="showTab(7)">Forensics</button>
+  <button class="tab-btn" onclick="showTab(8)">Valuation</button>
+  <button class="tab-btn" onclick="showTab(9)">Thesis</button>
+  <button class="tab-btn" onclick="showTab(10)">Risks</button>
+  <button class="tab-btn" onclick="showTab(11)">Concall</button>
+  <button class="tab-btn" onclick="showTab(12)">Cap. Alloc.</button>
+  <button class="tab-btn" onclick="showTab(13)">Ownership</button>
+  <button class="tab-btn" onclick="showTab(14)">Events</button>
+  <button class="tab-btn" onclick="showTab(15)">Liquidity</button>
+  <button class="tab-btn" onclick="showTab(16)">Technicals</button>
+  <button id="theme-toggle" onclick="toggleTheme()">🌙 Dark</button>
+</nav>
+
+<!-- ======== TAB 0: EXEC SUMMARY ======== -->
+<div id="tab-0" class="tab-pane active">
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:6px;flex-wrap:wrap">
+    <div>
+      <div style="font-size:24px;font-weight:800">Saregama India Limited</div>
+      <div style="font-size:14px;color:var(--text-muted)">NSE: SAREGAMA &nbsp;|&nbsp; BSE: 532163 &nbsp;|&nbsp; Media &amp; Entertainment &nbsp;|&nbsp; Music IP &amp; Content</div>
+    </div>
+    <div style="margin-left:auto;text-align:right">
+      <span class="verdict-big">ACCUMULATE</span>
+      <div style="font-size:13px;color:var(--text-muted);margin-top:4px">Conviction: <strong>6 / 10</strong> &nbsp;|&nbsp; Report Date: May 2026</div>
+    </div>
+  </div>
+
+  <div class="card" style="border-left:4px solid var(--orange)">
+    <div class="sec-head">Investment Thesis</div>
+    <p style="font-size:15px;line-height:1.7">Saregama India is India's dominant music IP company, owning ~50% of all music ever recorded in the country — an irreplaceable moat built over 120 years. The core music vertical grew 17% in FY26 and 29% in Q4 alone, demonstrating that the business stripped of one-off events (the Diljit Dosanjh tour inflated FY25 revenues to ₹1,171 Cr) is in structurally good health. With India's paid music subscription penetration below 1%, the structural tailwind has barely begun — any meaningful shift toward paywalled streaming rerates the licensing model significantly. The Bhansali Productions stake secures exclusive pipeline to marquee Hindi film music at pre-agreed economics, while Pocket Aces breaking even in FY26 removes a drag and adds a growth vector in creator/artist management. However, at 34–37x trailing PE with PAT growth nearly flat in FY26 (1.4% YoY due to rising depreciation) and Carvaan hardware in structural decline, the stock is not cheap. We recommend accumulating on weakness — the stock at ₹380–400 after its 43% correction from highs offers a reasonable entry for patient investors with a 2–3 year horizon targeting 20–23% earnings CAGR.</p>
+  </div>
+
+  <div class="card-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">CMP</div>
+      <div class="kpi-value">₹400</div>
+      <div class="kpi-spark">
+        <svg class="spark-svg" width="80" height="30" viewBox="0 0 80 30">
+          <polyline points="0,25 13,22 26,18 39,10 52,5 65,8 78,15" fill="none" stroke="#E8701A" stroke-width="2"/>
+        </svg>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted)">52W: ₹307–603</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Market Cap</div>
+      <div class="kpi-value">₹7,700 Cr</div>
+      <div class="kpi-spark">
+        <svg class="spark-svg" width="80" height="30" viewBox="0 0 80 30">
+          <polyline points="0,20 13,18 26,15 39,8 52,4 65,6 78,12" fill="none" stroke="#E8701A" stroke-width="2"/>
+        </svg>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted)">Small-cap</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">P/E (TTM)</div>
+      <div class="kpi-value">~37x</div>
+      <div class="kpi-spark">
+        <svg class="spark-svg" width="80" height="30" viewBox="0 0 80 30">
+          <polyline points="0,5 13,8 26,12 39,18 52,22 65,20 78,22" fill="none" stroke="#D97706" stroke-width="2"/>
+        </svg>
+      </div>
+      <div style="font-size:11px;color:var(--amber)">Expensive</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">ROE (FY26)</div>
+      <div class="kpi-value">12.5%</div>
+      <div class="kpi-spark">
+        <svg class="spark-svg" width="80" height="30" viewBox="0 0 80 30">
+          <polyline points="0,25 13,20 26,12 39,8 52,10 65,12 78,15" fill="none" stroke="#16A34A" stroke-width="2"/>
+        </svg>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted)">3Y avg 13%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Debt / Equity</div>
+      <div class="kpi-value">~0.0x</div>
+      <div class="kpi-spark">
+        <svg class="spark-svg" width="80" height="30" viewBox="0 0 80 30">
+          <polyline points="0,25 13,22 26,20 39,12 52,6 65,4 78,3" fill="none" stroke="#16A34A" stroke-width="2"/>
+        </svg>
+      </div>
+      <div style="font-size:11px;color:var(--green)">Near debt-free</div>
+    </div>
+  </div>
+
+  <div class="sec-head">Bear / Base / Bull Scenarios (1-Year)</div>
+  <div class="scenario-grid">
+    <div class="sc-card sc-bear">
+      <h3>🐻 Bear</h3>
+      <div class="sc-price">₹290</div>
+      <div style="font-size:13px;color:#991B1B;margin-top:8px">-27% from CMP</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:8px">Music growth slows to 10–12%, Carvaan accelerates decline, no CFO replacement, multiple de-rates to 27x. EPS ₹10.75.</div>
+    </div>
+    <div class="sc-card sc-base">
+      <h3>📊 Base</h3>
+      <div class="sc-price">₹470</div>
+      <div style="font-size:13px;color:#166534;margin-top:8px">+18% from CMP</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:8px">Music grows 18–20% YoY, PAT ₹240 Cr in FY27, PE re-rates to 34x. Events lumpy but positive. EPS ₹12.5.</div>
+    </div>
+    <div class="sc-card sc-bull">
+      <h3>🐂 Bull</h3>
+      <div class="sc-price">₹580</div>
+      <div style="font-size:13px;color:#1E40AF;margin-top:8px">+45% from CMP</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:8px">Streaming pays walled, Bhansali partnership delivers, artist management surges. PAT ₹270 Cr, PE 40x. EPS ₹14.</div>
+    </div>
+  </div>
+
+  <div class="sec-head">Top Risks</div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px">
+    <span class="badge badge-red">⚠ PAT growth muted — rising depreciation drag</span>
+    <span class="badge badge-red">⚠ Carvaan hardware in structural decline</span>
+    <span class="badge badge-red">⚠ CFO vacancy — governance uncertainty</span>
+    <span class="badge badge-red">⚠ Events revenue highly lumpy</span>
+  </div>
+  <div class="sec-head">Top Catalysts</div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px">
+    <span class="badge badge-green">✓ India music streaming paywall transition</span>
+    <span class="badge badge-green">✓ Bhansali Productions exclusive pipeline</span>
+    <span class="badge badge-green">✓ Artist management — 270 artists, synergies</span>
+    <span class="badge badge-green">✓ Global diaspora events monetisation</span>
+  </div>
+</div>
+
+<!-- ======== TAB 1: OVERVIEW ======== -->
+<div id="tab-1" class="tab-pane">
+  <div class="card">
+    <div class="sec-head">Company Description</div>
+    <p style="font-size:15px;margin-bottom:14px">Saregama India Limited, established in 1902 as the Gramophone Company of India (later HMV), is India's oldest and largest music label, now repositioned as a pure-play entertainment IP company. Headquartered in Kolkata (registered) and Mumbai (operations), it is part of the RP-Sanjiv Goenka (RPSG) Group, which holds 60.4% of the company. The company is listed on NSE (SAREGAMA) and BSE (532163).</p>
+    <p style="font-size:15px;margin-bottom:14px">The company owns approximately 50% of all music ever commercially recorded in India — a library spanning Hindi, Tamil, Telugu, Malayalam, Bengali, Punjabi, Bhojpuri, Gujarati, Marathi, and other regional languages. This IP library is monetised across digital streaming platforms (Spotify, JioSaavn, YouTube, Amazon Music), broadcast (TV/radio), and synchronisation (films, OTT). Since 2017, Saregama has aggressively invested in new content, committing ₹1,000 Cr across FY25–FY27, and diversified into artist management, live events, and video content (Yoodlee Films, Pocket Aces).</p>
+    <p style="font-size:15px">Revenue model is a blend of: high-margin recurring licensing (music IP); physical hardware (Carvaan — pre-loaded retro music player); film and TV content production and rights; artist management and live events. The pivot toward licensing-heavy IP monetisation over the past 5 years has transformed margin structure — EBITDA rising from 10% in FY18 to 31–35% in recent years.</p>
+  </div>
+
+  <div class="sec-head">Business Segments — Revenue Contribution</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Segment</th><th>FY26 Revenue</th><th>% of Total</th><th>FY25 Revenue</th><th>YoY Growth</th><th>Model</th></tr></thead>
+      <tbody>
+        <tr><td class="label">Music &amp; Artist Mgmt</td><td>₹814 Cr</td><td>~83%</td><td>₹696 Cr</td><td style="color:var(--green)">+17%</td><td>Licensing, streaming, sync</td></tr>
+        <tr><td class="label">Video (Film/TV/Digital)</td><td>~₹109 Cr</td><td>~11%</td><td>~₹197 Cr</td><td style="color:var(--red)">-45%</td><td>Rights sale, OTT licensing</td></tr>
+        <tr><td class="label">Live Events</td><td>₹62 Cr</td><td>~6%</td><td>₹278 Cr</td><td style="color:var(--red)">-78%</td><td>Concert production, ticketing</td></tr>
+        <tr class="highlight-col"><td class="label">Total (FY26)</td><td>₹985 Cr</td><td>100%</td><td>₹1,171 Cr</td><td style="color:var(--red)">-16%</td><td>Normalised; FY25 had Diljit tour</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Recent Milestones (FY26)</div>
+  <ul class="timeline">
+    <li><div class="tl-date">May 2026</div><div class="tl-content"><h4>Q4 FY26 Results — Record EBITDA</h4><p>Highest-ever quarterly Adjusted EBITDA ₹133 Cr (+31% YoY). Revenue ₹287 Cr (+19% YoY). PAT ₹75 Cr (+25% YoY). Music vertical ₹243 Cr (+30% YoY) in Q4.</p></div></li>
+    <li><div class="tl-date">Feb 2026</div><div class="tl-content"><h4>CFO Resignation</h4><p>Pankaj Chaturvedi resigned for personal reasons, effective March 31, 2026. New appointment pending as of report date.</p></div></li>
+    <li><div class="tl-date">Feb 2026</div><div class="tl-content"><h4>Bhansali Productions Investment</h4><p>Minority stake acquired with exclusive access to Hindi film music from marquee titles at pre-agreed acquisition cost — secures premium pipeline for 5+ years.</p></div></li>
+    <li><div class="tl-date">Feb 2026</div><div class="tl-content"><h4>Dubai Subsidiary Incorporated</h4><p>Saregama Performing Arts and Music Festivals L.L.C. S.O.C incorporated in Dubai — formalises Middle East &amp; global diaspora strategy.</p></div></li>
+    <li><div class="tl-date">Nov 2025</div><div class="tl-content"><h4>Artist Management — 270 Artists</h4><p>Added 60 new artists in Q3 FY26 alone, bringing managed roster to 270. Pocket Aces expected to break even FY26.</p></div></li>
+    <li><div class="tl-date">Aug 2025</div><div class="tl-content"><h4>CARE Rating Reaffirmed</h4><p>CARE A / A1 (LT/ST bank facilities) reaffirmed with stable outlook — reflects debt-free status and strong cash generation.</p></div></li>
+  </ul>
+
+  <div class="sec-head">Geographic Presence</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Geography</th><th>Revenue Mix (Est.)</th><th>Key Platform</th></tr></thead>
+      <tbody>
+        <tr><td class="label">India — Digital</td><td>~65%</td><td>JioSaavn, Spotify, YouTube, Amazon Music</td></tr>
+        <tr><td class="label">India — Physical / Events</td><td>~15%</td><td>Carvaan, live concerts (India tour)</td></tr>
+        <tr><td class="label">International (Diaspora)</td><td>~15%</td><td>Overseas tours (Malaysia, Australia, NZ, Dubai)</td></tr>
+        <tr><td class="label">Sync / Broadcast</td><td>~5%</td><td>TV channels, OTT platforms, films</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ======== TAB 2: BUSINESS ======== -->
+<div id="tab-2" class="tab-pane">
+  <div class="chart-half">
+    <div class="chart-wrap">
+      <h3>Music vs Other Revenue (₹ Cr)</h3>
+      <canvas id="segChart" height="220"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <h3>Revenue Mix FY26 (%)</h3>
+      <canvas id="mixChart" height="220"></canvas>
+    </div>
+  </div>
+
+  <div class="sec-head">Competitive Moat Analysis</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Moat Element</th><th>Evidence</th><th>Durability</th></tr></thead>
+      <tbody>
+        <tr><td class="label">IP Library (~50% India's recorded music)</td><td>120+ year accumulation; cannot be replicated; drives 60%+ of licensing</td><td style="color:var(--green)">VERY HIGH</td></tr>
+        <tr><td class="label">Legacy retro content monopoly</td><td>Kishore Kumar, Lata Mangeshkar, Mohammad Rafi catalogue owned exclusively</td><td style="color:var(--green)">PERMANENT</td></tr>
+        <tr><td class="label">Multi-language content depth</td><td>Hindi + 9 regional languages; regional digital penetration still growing</td><td style="color:var(--green)">HIGH</td></tr>
+        <tr><td class="label">Digital distribution scale</td><td>650M digital footprint; 400M followers across YouTube/Instagram/Facebook</td><td style="color:var(--amber)">MEDIUM</td></tr>
+        <tr><td class="label">Content investment discipline</td><td>5-year payback model; ₹1,000 Cr FY25–27 commitment; GenAI reducing costs</td><td style="color:var(--amber)">MEDIUM</td></tr>
+        <tr><td class="label">RPSG Group backing</td><td>Strong promoter (60.4%), financial firepower for acquisitions</td><td style="color:var(--green)">HIGH</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Value Chain Position</div>
+  <div class="card" style="padding:20px">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px">
+      <div style="background:var(--navy);color:#FFF;padding:10px 16px;border-radius:8px;font-weight:700">🎵 Content Creation<br><span style="font-weight:400;font-size:12px">Artists, studios, Bhansali films</span></div>
+      <div style="color:var(--orange);font-size:20px">→</div>
+      <div style="background:#1D4ED8;color:#FFF;padding:10px 16px;border-radius:8px;font-weight:700">📚 IP Acquisition &amp; Ownership<br><span style="font-weight:400;font-size:12px">Saregama's core asset</span></div>
+      <div style="color:var(--orange);font-size:20px">→</div>
+      <div style="background:#166534;color:#FFF;padding:10px 16px;border-radius:8px;font-weight:700">💰 Monetisation<br><span style="font-weight:400;font-size:12px">Licensing, sync, retail, events</span></div>
+      <div style="color:var(--orange);font-size:20px">→</div>
+      <div style="background:#9A3412;color:#FFF;padding:10px 16px;border-radius:8px;font-weight:700">📱 Distribution<br><span style="font-weight:400;font-size:12px">Spotify, JioSaavn, YouTube, TV</span></div>
+    </div>
+  </div>
+
+  <div class="sec-head">Management Team</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Name</th><th>Role</th><th>Tenure</th><th>Background</th><th>Key Decision</th></tr></thead>
+      <tbody>
+        <tr><td class="label">Avarna Jain</td><td>Vice Chairperson</td><td>RPSG Group</td><td>Goenka family; RPSG Group leadership</td><td>Drove ₹1,000 Cr content investment mandate; diversification strategy</td></tr>
+        <tr><td class="label">Vikram Mehra</td><td>MD &amp; CEO</td><td>~10 years</td><td>IIM Ahmedabad; ex-P&amp;G, Tata Sky</td><td>Led Carvaan launch; digital pivot; guided 21–23% CAGR target</td></tr>
+        <tr><td class="label">Pankaj Chaturvedi</td><td>CFO (resigned)</td><td>Resigned Mar 2026</td><td>Finance professional</td><td>Managed QIP proceeds deployment (₹750 Cr FY22); departure is a flag</td></tr>
+        <tr><td class="label">New CFO</td><td>CFO</td><td>Appointment pending</td><td>---------</td><td>Key hire to watch; impacts governance confidence</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Carvaan — Hardware Segment (Declining)</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Period</th><th>Units Sold</th><th>YoY Change</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td class="label">Q4 FY25</td><td>73,000</td><td>---------</td><td>Prior year base</td></tr>
+        <tr><td class="label">Q4 FY26</td><td>55,000</td><td style="color:var(--red)">-24.7%</td><td>Structural decline; smartphone alternatives cannibalising</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ======== TAB 3: INDUSTRY ======== -->
+<div id="tab-3" class="tab-pane">
+  <div class="card">
+    <div class="sec-head">Sector Overview</div>
+    <div class="card-grid">
+      <div class="kpi-card"><div class="kpi-label">India M&amp;E Market (FY25)</div><div class="kpi-value" style="font-size:18px">₹2.5 Lakh Cr</div><div style="font-size:12px;color:var(--text-muted)">FICCI-EY estimate</div></div>
+      <div class="kpi-card"><div class="kpi-label">Digital Music (India)</div><div class="kpi-value" style="font-size:18px">₹~2,500 Cr</div><div style="font-size:12px;color:var(--text-muted)">Streaming + licensing TAM</div></div>
+      <div class="kpi-card"><div class="kpi-label">Paid Music Penetration</div><div class="kpi-value" style="font-size:18px">&lt;1%</div><div style="font-size:12px;color:var(--amber)">Massive upside trigger</div></div>
+      <div class="kpi-card"><div class="kpi-label">India Music Revenue CAGR</div><div class="kpi-value" style="font-size:18px">~15–20%</div><div style="font-size:12px;color:var(--text-muted)">Next 5 years estimate</div></div>
+    </div>
+  </div>
+
+  <div class="chart-half">
+    <div class="chart-wrap">
+      <h3>Music IP — Market Share (Est.)</h3>
+      <canvas id="shareChart" height="220"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <h3>Peer Comparison — Key Metrics</h3>
+      <canvas id="peerBar" height="220"></canvas>
+    </div>
+  </div>
+
+  <div class="sec-head">Peer Comparison Table</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Company</th><th>Listed</th><th>P/E</th><th>Rev CAGR (3Y)</th><th>PAT Margin</th><th>ROE</th><th>D/E</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr style="background:var(--highlight)"><td class="label">Saregama India</td><td>NSE:SAREGAMA</td><td>~37x</td><td>27%</td><td>~21%</td><td>12.5%</td><td>0.0x</td><td>Music IP moat; IP-heavy model</td></tr>
+        <tr><td class="label">Tips Industries</td><td>NSE:TIPSINDLTD</td><td>~50-60x</td><td>~25%</td><td>~50%+</td><td>~35%</td><td>0.0x</td><td>Pure-play music, very high margins</td></tr>
+        <tr><td class="label">Sun TV Network</td><td>NSE:SUNTV</td><td>~18x</td><td>~5%</td><td>~40%</td><td>~20%</td><td>0.0x</td><td>Mature broadcast; lower growth</td></tr>
+        <tr><td class="label">Zee Entertainment</td><td>NSE:ZEEL</td><td>Loss/N.M.</td><td>Negative</td><td>Negative</td><td>N.M.</td><td>Elevated</td><td>In distress; not comparable</td></tr>
+        <tr><td class="label">PVR INOX</td><td>NSE:PVRINOX</td><td>~40x</td><td>Recovery</td><td>~2–3%</td><td>Low</td><td>High</td><td>Exhibition; different business</td></tr>
+        <tr><td class="label">T-Series</td><td>Unlisted</td><td>---------</td><td>~20%+</td><td>---------</td><td>---------</td><td>---------</td><td>Key competitor; largest YouTube music channel globally</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Industry Tailwinds</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Tailwind</th><th>Evidence</th><th>Magnitude</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td class="label">Streaming paywall transition</td><td>India &lt;1% paid penetration vs 15–25% in US/UK; Spotify, JioSaavn moving toward premium-first</td><td style="color:var(--green)">Very High</td></tr>
+        <tr><td>2</td><td class="label">Digital advertising growth</td><td>India digital ad market growing 20%+ CAGR; music platforms key beneficiaries</td><td style="color:var(--green)">High</td></tr>
+        <tr><td>3</td><td class="label">Global Indian diaspora monetisation</td><td>100M+ Indian diaspora globally; concerts and licensing in Middle East, SE Asia, Australia growing</td><td style="color:var(--amber)">Medium</td></tr>
+        <tr><td>4</td><td class="label">Retro content revival</td><td>Bollywood nostalgia cycles; remixes and sampling driving licensing of 1960–2000s catalogue</td><td style="color:var(--amber)">Medium</td></tr>
+        <tr><td>5</td><td class="label">AI / GenAI reducing content costs</td><td>Saregama notes significant reduction in music video production time/cost using GenAI tools</td><td style="color:var(--amber)">Medium</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Industry Headwinds</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Headwind</th><th>Risk Level</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td class="label">Platform concentration risk — Spotify/JioSaavn renegotiating royalty rates</td><td><span class="badge badge-medium">MEDIUM</span></td></tr>
+        <tr><td>2</td><td class="label">T-Series unlisted scale — largest YouTube music channel globally, no IP disclosure pressure</td><td><span class="badge badge-medium">MEDIUM</span></td></tr>
+        <tr><td>3</td><td class="label">New music IP ownership shifting — new artists retaining masters (international trend)</td><td><span class="badge badge-medium">MEDIUM</span></td></tr>
+        <tr><td>4</td><td class="label">Fragmentation in regional music — smaller labels, direct-to-platform deals</td><td><span class="badge badge-low">LOW</span></td></tr>
+        <tr><td>5</td><td class="label">Regulatory — Content regulations (OTT, broadcast) adding compliance costs</td><td><span class="badge badge-low">LOW</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ======== TAB 4: FINANCIALS ======== -->
+<div id="tab-4" class="tab-pane">
+  <div class="sec-head">10-Year Profit &amp; Loss (₹ Cr) — Metrics as Rows, Years as Columns</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Metric</th>
+          <th>FY17</th><th>FY18</th><th>FY19</th><th>FY20</th><th>FY21</th><th>FY22</th><th>FY23</th><th>FY24</th><th>FY25</th><th class="highlight-col">FY26</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="label">Revenue</td><td>218</td><td>357</td><td>545</td><td>521</td><td>442</td><td>576</td><td>737</td><td>803</td><td>1,171</td><td class="highlight-col">985</td></tr>
+        <tr><td class="label">EBITDA</td><td>9</td><td>36</td><td>38</td><td>60</td><td>130</td><td>199</td><td>221</td><td>249</td><td>277</td><td class="highlight-col">~296</td></tr>
+        <tr><td class="label">EBITDA %</td><td>4%</td><td>10%</td><td>7%</td><td>12%</td><td>29%</td><td>35%</td><td>30%</td><td>31%</td><td>24%</td><td class="highlight-col">~30%</td></tr>
+        <tr><td class="label">PAT</td><td>9</td><td>28</td><td>54</td><td>44</td><td>113</td><td>153</td><td>185</td><td>198</td><td>204</td><td class="highlight-col">207</td></tr>
+        <tr><td class="label">PAT Margin</td><td>4%</td><td>8%</td><td>10%</td><td>8%</td><td>26%</td><td>27%</td><td>25%</td><td>25%</td><td>17%</td><td class="highlight-col">21%</td></tr>
+        <tr><td class="label">EPS (₹)</td><td>0.48</td><td>1.64</td><td>3.11</td><td>2.53</td><td>6.47</td><td>7.91</td><td>9.61</td><td>10.25</td><td>10.59</td><td class="highlight-col">~10.75</td></tr>
+        <tr><td class="label">Div. Payout %</td><td>31%</td><td>18%</td><td>10%</td><td>6%</td><td>31%</td><td>38%</td><td>31%</td><td>39%</td><td>42%</td><td class="highlight-col">~42%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="chart-wrap">
+    <h3>Revenue &amp; PAT Trend (₹ Cr)</h3>
+    <canvas id="revPatChart" height="120"></canvas>
+  </div>
+
+  <div class="chart-half">
+    <div class="chart-wrap">
+      <h3>EBITDA Margin % Trend</h3>
+      <canvas id="ebitdaChart" height="220"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <h3>ROE &amp; ROCE % Trend</h3>
+      <canvas id="roeChart" height="220"></canvas>
+    </div>
+  </div>
+
+  <div class="sec-head">Balance Sheet (₹ Cr)</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th>Metric</th><th>FY20</th><th>FY21</th><th>FY22</th><th>FY23</th><th>FY24</th><th>FY25</th><th class="highlight-col">FY26E</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="label">Total Assets</td><td>620</td><td>784</td><td>1,688</td><td>1,704</td><td>2,034</td><td>2,095</td><td class="highlight-col">~2,300</td></tr>
+        <tr><td class="label">Equity (incl Res)</td><td>398</td><td>505</td><td>1,377</td><td>1,342</td><td>1,469</td><td>1,583</td><td class="highlight-col">~1,660</td></tr>
+        <tr><td class="label">Borrowings</td><td>10</td><td>1</td><td>1</td><td>1</td><td>5</td><td>3</td><td class="highlight-col">~3</td></tr>
+        <tr><td class="label">Fixed Assets</td><td>219</td><td>226</td><td>278</td><td>338</td><td>742</td><td>835</td><td class="highlight-col">~960</td></tr>
+        <tr><td class="label">CWIP</td><td>0</td><td>2</td><td>2</td><td>4</td><td>6</td><td>0</td><td class="highlight-col">0</td></tr>
+        <tr><td class="label">Investments</td><td>75</td><td>137</td><td>676</td><td>239</td><td>118</td><td>111</td><td class="highlight-col">~176</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Cash Flow Summary (₹ Cr)</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th>Metric</th><th>FY20</th><th>FY21</th><th>FY22</th><th>FY23</th><th>FY24</th><th class="highlight-col">FY25</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="label">CFO</td><td>79</td><td>190</td><td>94</td><td>93</td><td>93</td><td class="highlight-col">331</td></tr>
+        <tr><td class="label">CFI</td><td>-5</td><td>-136</td><td>-630</td><td>-154</td><td>32</td><td class="highlight-col">-220</td></tr>
+        <tr><td class="label">CFF</td><td>-72</td><td>-49</td><td>677</td><td>-75</td><td>-85</td><td class="highlight-col">-99</td></tr>
+        <tr><td class="label">Net Cash Flow</td><td>2</td><td>4</td><td>142</td><td>-136</td><td>40</td><td class="highlight-col">12</td></tr>
+        <tr><td class="label">FCF (CFO-CFI)</td><td>74</td><td>54</td><td>-536</td><td>-61</td><td>125</td><td class="highlight-col">111</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Key Ratios Trend</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th>Ratio</th><th>FY20</th><th>FY21</th><th>FY22</th><th>FY23</th><th>FY24</th><th class="highlight-col">FY25</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="label">ROCE %</td><td>15%</td><td>34%</td><td>23%</td><td>19%</td><td>18%</td><td class="highlight-col">17%</td></tr>
+        <tr><td class="label">Debtor Days</td><td>76</td><td>72</td><td>68</td><td>73</td><td>72</td><td class="highlight-col">45</td></tr>
+        <tr><td class="label">Working Capital Days</td><td>98</td><td>35</td><td>83</td><td>98</td><td>121</td><td class="highlight-col">40</td></tr>
+        <tr><td class="label">Cash Conv. Cycle</td><td>76</td><td>264</td><td>173</td><td>226</td><td>302</td><td class="highlight-col">120</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ======== TAB 5: GROWTH ======== -->
+<div id="tab-5" class="tab-pane">
+  <div class="sec-head">CAGR Summary</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Metric</th><th>3Y CAGR</th><th>5Y CAGR</th><th>10Y CAGR</th><th>TTM Growth</th></tr></thead>
+      <tbody>
+        <tr><td class="label">Revenue</td><td style="color:var(--green)">27%</td><td style="color:var(--green)">18%</td><td style="color:var(--green)">20%</td><td style="color:var(--red)">-21% (base effect)</td></tr>
+        <tr><td class="label">PAT</td><td style="color:var(--amber)">8%</td><td style="color:var(--green)">34%</td><td style="color:var(--green)">38%</td><td style="color:var(--red)">-2%</td></tr>
+        <tr><td class="label">EPS</td><td style="color:var(--amber)">~5%</td><td style="color:var(--green)">~30%</td><td style="color:var(--green)">~38%</td><td style="color:var(--red)">+1.5%</td></tr>
+        <tr><td class="label">Stock Price</td><td style="color:var(--amber)">4%</td><td style="color:var(--green)">16%</td><td style="color:var(--green)">30%</td><td style="color:var(--red)">-31%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px">⚠ Revenue TTM decline entirely due to FY25 base effect (Diljit Dosanjh India tour ₹278 Cr). Core music grew 17% YoY in FY26. Management guides 21–23% music CAGR in medium term.</p>
+
+  <div class="sec-head">Growth Triggers</div>
+
+  <div class="trigger">
+    <div class="trigger-header"><span class="badge badge-high">HIGH</span><h3>India Music Streaming Paywall Transition</h3></div>
+    <div class="trigger-body">
+      <p>India's paid music subscription penetration is below 1%, compared to 15–25% in developed markets. As Spotify, Apple Music, and JioSaavn push premium tiers more aggressively, licensing royalties per stream will increase significantly for IP holders.</p>
+      <p>Saregama's 50% catalogue ownership means it captures a disproportionate share of any streaming monetisation uplift — even a 2x increase in per-stream rates would add ₹100–150 Cr to revenue.</p>
+      <div class="trigger-quant">📈 Estimated revenue upside: ₹100–200 Cr over 3–5 years</div>
+      <div class="trigger-bear">⚡ Pushback: Indian users are highly price-sensitive; full-paywalled transition could take 10+ years.</div>
+    </div>
+  </div>
+
+  <div class="trigger">
+    <div class="trigger-header"><span class="badge badge-high">HIGH</span><h3>New Content Investment Cycle (FY25–27)</h3></div>
+    <div class="trigger-body">
+      <p>Saregama is investing ₹1,000 Cr across FY25–27 in new music content acquisition — the highest in company history. Each new track added to the library generates perpetual licensing revenue, with a 5-year payback discipline ensuring quality over quantity.</p>
+      <p>FY27 budget is guided at ₹300–350 Cr. Recent investments in Bhansali Productions titles secure premium Bollywood music at cost certainty, insulating future EBITDA from competitive bidding.</p>
+      <div class="trigger-quant">📈 Library expansion: 1,500+ tracks released in H1 FY26 alone across 9 languages</div>
+      <div class="trigger-bear">⚡ Pushback: Content investment front-runs revenue; higher amortisation/depreciation will continue to suppress PAT growth near-term.</div>
+    </div>
+  </div>
+
+  <div class="trigger">
+    <div class="trigger-header"><span class="badge badge-medium">MEDIUM</span><h3>Artist Management — 270 Artists, Pocket Aces Breakeven</h3></div>
+    <div class="trigger-body">
+      <p>The artist management vertical added 60 artists in Q3 FY26 alone (total: 270), creating a growing roster monetised through live appearances, digital content, and brand collaborations. Pocket Aces, the digital content subsidiary, is expected to break even in FY26, removing a recurring drag.</p>
+      <p>Management targets 25% annual growth in this segment, leveraging Saregama's music distribution relationships to cross-sell artist management services.</p>
+      <div class="trigger-quant">📈 Pocket Aces breakeven removes ~₹10–15 Cr annual drag; artist monetisation early-stage</div>
+      <div class="trigger-bear">⚡ Pushback: Artist management is competitive; talent can defect; scaling 270 artists profitably is operationally complex.</div>
+    </div>
+  </div>
+
+  <div class="trigger">
+    <div class="trigger-header"><span class="badge badge-medium">MEDIUM</span><h3>Global Diaspora &amp; International Events</h3></div>
+    <div class="trigger-body">
+      <p>Saregama has incorporated a Dubai entity (Feb 2026) specifically for the Middle East and global concert market. Tours by Diljit Dosanjh (Malaysia, Hong Kong, Australia, NZ) and Himesh Reshammiya (India domestic) demonstrate the multi-geography playbook. UN40 events format targeting 40+ audiences is being expanded.</p>
+      <div class="trigger-quant">📈 Dubai entity targets ₹100+ Cr TAM in Middle East diaspora concerts</div>
+      <div class="trigger-bear">⚡ Pushback: Events revenue is lumpy and infrastructure-dependent; FY26 events at ₹62 Cr vs ₹278 Cr in FY25 shows extreme variability.</div>
+    </div>
+  </div>
+
+  <div class="trigger">
+    <div class="trigger-header"><span class="badge badge-opt">OPTIONALITY</span><h3>AI-Driven Content Production Cost Reduction</h3></div>
+    <div class="trigger-body">
+      <p>Saregama is deploying generative AI video generation tools that have "significantly reduced time and cost for releasing music videos" per Q3 FY26 concall. This is early-stage but has structural implications for video content production margins.</p>
+      <div class="trigger-quant">📈 Potential: 20–30% reduction in music video production cost; margin accretive</div>
+      <div class="trigger-bear">⚡ Pushback: GenAI in creative production is industry-wide; does not create a defensible advantage uniquely for Saregama.</div>
+    </div>
+  </div>
+
+  <div class="trigger">
+    <div class="trigger-header"><span class="badge badge-opt">OPTIONALITY</span><h3>Regional Language Music — Underpenetrated Digital</h3></div>
+    <div class="trigger-body">
+      <p>While Hindi music streaming is relatively mature, regional languages (Tamil, Telugu, Malayalam, Bengali, Bhojpuri) are seeing rapid digitisation. Saregama's multi-language catalogue positions it to capture regional music streaming revenue growth that is structurally early-stage.</p>
+      <div class="trigger-quant">📈 Regional digital music estimated to grow 25%+ CAGR over 5 years</div>
+      <div class="trigger-bear">⚡ Pushback: Regional labels (e.g., Sony Music South, T-Series regional) are aggressively acquiring new content in same languages.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== TAB 6: ESTIMATES ======== -->
+<div id="tab-6" class="tab-pane">
+  <div class="card" style="border-left:4px solid var(--blue)">
+    <div class="sec-head">Data Sourcing Note</div>
+    <p style="font-size:14px;color:var(--text-muted)">Forward estimates below are derived from: (1) Management guidance provided in Q4 FY26 concall (May 2026); (2) Analyst consensus snippets from Trendlyne (3 analysts) and ICICI Direct Q4 FY26 note; (3) Screener.in historical trend extrapolation. FY26 actuals are confirmed. FY27–28 are estimates.</p>
+  </div>
+
+  <div class="sec-head">Consensus Estimates Table</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Metric</th><th>FY25 (Actual)</th><th>FY26 (Actual)</th><th>FY27E (Est.)</th><th>FY28E (Est.)</th><th>Source</th></tr></thead>
+      <tbody>
+        <tr><td class="label">Revenue (₹ Cr)</td><td>1,171</td><td>985</td><td>~1,100–1,200</td><td>~1,350–1,500</td><td>Mgmt guidance + trend</td></tr>
+        <tr><td class="label">Music Revenue (₹ Cr)</td><td>696</td><td>814</td><td>~960–980</td><td>~1,150–1,200</td><td>Mgmt 20–23% CAGR</td></tr>
+        <tr><td class="label">Adj. EBITDA (₹ Cr)</td><td>358</td><td>405</td><td>~460–490</td><td>~550–590</td><td>Margin expansion assumed</td></tr>
+        <tr><td class="label">PAT (₹ Cr)</td><td>204</td><td>207</td><td>~235–255</td><td>~280–310</td><td>ICICI Direct + trendlyne</td></tr>
+        <tr><td class="label">EPS (₹)</td><td>10.59</td><td>~10.75</td><td>~12.2–13.2</td><td>~14.5–16.0</td><td>19.2M shares outstanding</td></tr>
+        <tr><td class="label">Dividend (₹/sh)</td><td>~4.5</td><td>~4.5</td><td>~5.0–5.5</td><td>~6.0</td><td>42% payout maintained</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Management Guidance vs Analyst Consensus</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Parameter</th><th>Management Guidance</th><th>Analyst View</th><th>Gap/Alignment</th></tr></thead>
+      <tbody>
+        <tr><td class="label">Music Revenue CAGR</td><td>21–23% medium term</td><td>~18–20%</td><td style="color:var(--amber)">Slight analyst discount</td></tr>
+        <tr><td class="label">FY27 Content Investment</td><td>₹300–350 Cr</td><td>Assumed similar</td><td style="color:var(--green)">Aligned</td></tr>
+        <tr><td class="label">Events</td><td>Lumpy, early stage</td><td>Excluded from base</td><td style="color:var(--green)">Aligned</td></tr>
+        <tr><td class="label">Pocket Aces</td><td>Breakeven FY26; 25% CAGR target</td><td>Marginal contributor</td><td style="color:var(--amber)">Analyst skeptical on pace</td></tr>
+        <tr><td class="label">Adj. EBITDA Margin</td><td>32–33% medium term</td><td>~30–32%</td><td style="color:var(--green)">Broadly aligned</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Analyst Target Prices</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Analyst / Source</th><th>Rating</th><th>Target Price</th><th>Basis</th></tr></thead>
+      <tbody>
+        <tr><td class="label">ICICI Direct</td><td><span class="badge badge-acc">BUY</span></td><td>---------</td><td>Q4 FY26 note; bullish on music ramp</td></tr>
+        <tr><td class="label">Trendlyne Consensus (3 analysts)</td><td>---------</td><td>₹572</td><td>Consensus avg; +43% from ₹400</td></tr>
+        <tr><td class="label">TipRanks AI (OpenAI 4o)</td><td>Outperform 73/100</td><td>₹550</td><td>Strong financials, premium valuation</td></tr>
+        <tr><td class="label">Analyst High</td><td>---------</td><td>₹681</td><td>Most bullish; streaming paywall thesis</td></tr>
+        <tr><td class="label">Analyst Low</td><td>---------</td><td>₹295</td><td>Most bearish; flat earnings + expensive</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="chart-wrap">
+    <h3>EPS Trend &amp; Estimates (₹)</h3>
+    <canvas id="epsChart" height="120"></canvas>
+  </div>
+</div>
+
+<!-- ======== TAB 7: FORENSICS ======== -->
+<div id="tab-7" class="tab-pane">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+    <div style="font-size:18px;font-weight:700">Forensic Verdict:</div>
+    <span class="badge badge-clean" style="font-size:14px;padding:6px 16px">✓ CLEAN</span>
+  </div>
+
+  <div class="card">
+    <div class="sec-head">Auditor Details</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Parameter</th><th>Details</th></tr></thead>
+        <tbody>
+          <tr><td class="label">Auditor</td><td>M/s B S R &amp; Co. LLP</td></tr>
+          <tr><td class="label">Affiliation</td><td>KPMG network firm (Big 4 equivalent)</td></tr>
+          <tr><td class="label">Opinion FY26</td><td>Unmodified (clean) — standalone and consolidated</td></tr>
+          <tr><td class="label">Opinion date</td><td>14 May 2026 (Board approved)</td></tr>
+          <tr><td class="label">Published</td><td>Financial Express and Aajkaal (15 May 2026)</td></tr>
+          <tr><td class="label">KAMs</td><td>Not individually sourced — typical KAMs for media: revenue recognition on IP licensing, impairment of content assets</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-head">Related Party Transactions (RPT)</div>
+    <p style="font-size:14px;color:var(--text-muted);margin-bottom:12px">RPSG Group is the dominant promoter. Key RPT risks typically involve intra-group services. No unusual RPT flags identified from public sources.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Counterparty</th><th>Nature</th><th>Est. ₹ Cr</th><th>% Revenue</th><th>Flag</th></tr></thead>
+        <tbody>
+          <tr><td class="label">RPSG Group entities</td><td>Group-level shared services, brand usage</td><td>---------</td><td>---------</td><td><span class="badge badge-low">LOW RISK</span></td></tr>
+          <tr><td class="label">Bhansali Productions (new)</td><td>Minority stake + music licensing agreement</td><td>---------</td><td>---------</td><td><span class="badge badge-low">DISCLOSED</span></td></tr>
+          <tr><td class="label">Pocket Aces subsidiaries</td><td>Digital content, artist management</td><td>---------</td><td>---------</td><td><span class="badge badge-low">CONSOLIDATED</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-head">CWIP Analysis</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Year</th><th>CWIP (₹ Cr)</th><th>% Gross Block</th><th>Flag</th></tr></thead>
+        <tbody>
+          <tr><td class="label">FY23</td><td>4</td><td>&lt;1%</td><td><span class="badge badge-low">CLEAN</span></td></tr>
+          <tr><td class="label">FY24</td><td>6</td><td>&lt;1%</td><td><span class="badge badge-low">CLEAN</span></td></tr>
+          <tr><td class="label">FY25</td><td>0</td><td>0%</td><td><span class="badge badge-low">CLEAN</span></td></tr>
+          <tr><td class="label">Sep 2025</td><td>0</td><td>0%</td><td><span class="badge badge-low">CLEAN</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted)">CWIP is essentially zero — consistent with an IP/content business model rather than capital-heavy manufacturing. No concerns.</p>
+  </div>
+
+  <div class="card">
+    <div class="sec-head">Governance Flags</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Flag</th><th>Category</th><th>Severity</th><th>Detail</th></tr></thead>
+        <tbody>
+          <tr><td class="label">CFO Resignation (Feb 2026)</td><td>Governance</td><td><span class="badge badge-medium">AMBER</span></td><td>Pankaj Chaturvedi resigned "for personal reasons" effective Mar 31, 2026. New appointment pending as of May 2026. Creates interim CFO uncertainty.</td></tr>
+          <tr><td class="label">Depreciation surge</td><td>Accounting</td><td><span class="badge badge-low">LOW</span></td><td>Depreciation jumped from ₹36 Cr (FY24) to ₹58 Cr (FY25) to ~₹74 Cr TTM — reflecting content asset amortisation. Legitimate but suppresses reported PAT.</td></tr>
+          <tr><td class="label">Events revenue one-off</td><td>Presentation</td><td><span class="badge badge-low">LOW</span></td><td>FY25 revenue ₹1,171 Cr included ₹278 Cr events (Diljit India tour). FY26 normalised to ₹985 Cr. Management should be clearer on organic music vs events split.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ======== TAB 8: VALUATION ======== -->
+<div id="tab-8" class="tab-pane">
+  <div class="sec-head">Valuation Summary</div>
+  <div class="card-grid">
+    <div class="kpi-card"><div class="kpi-label">P/E (TTM)</div><div class="kpi-value">~37x</div><div style="font-size:12px;color:var(--amber)">Above 3Y avg</div></div>
+    <div class="kpi-card"><div class="kpi-label">P/B</div><div class="kpi-value">~4.6x</div><div style="font-size:12px;color:var(--text-muted)">Book ₹86/sh</div></div>
+    <div class="kpi-card"><div class="kpi-label">EV/EBITDA</div><div class="kpi-value">~26x</div><div style="font-size:12px;color:var(--text-muted)">TTM EBITDA ~₹296 Cr</div></div>
+    <div class="kpi-card"><div class="kpi-label">Div. Yield</div><div class="kpi-value">~1.1%</div><div style="font-size:12px;color:var(--text-muted)">₹4.5 DPS FY26</div></div>
+    <div class="kpi-card"><div class="kpi-label">Market Cap/Rev</div><div class="kpi-value">~7.8x</div><div style="font-size:12px;color:var(--amber)">Premium to sector</div></div>
+  </div>
+
+  <div class="chart-half">
+    <div class="chart-wrap">
+      <h3>Historical PE Band</h3>
+      <canvas id="peBandChart" height="220"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <h3>EV/EBITDA vs Peer Median</h3>
+      <canvas id="evChart" height="220"></canvas>
+    </div>
+  </div>
+
+  <div class="sec-head">Bear / Base / Bull Scenario Matrix</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Scenario</th><th>FY27E EPS (₹)</th><th>PE Assumption</th><th>Target Price (₹)</th><th>Upside / Downside</th><th>Key Assumption</th></tr></thead>
+      <tbody>
+        <tr><td class="label" style="color:var(--red)">🐻 Bear</td><td>10.75</td><td>27x</td><td style="color:var(--red)">₹290</td><td style="color:var(--red)">-27%</td><td>Music growth 10%; depreciation continues; de-rate</td></tr>
+        <tr><td class="label" style="color:var(--green)">📊 Base</td><td>12.50</td><td>34x</td><td style="color:var(--green)">₹425–470</td><td style="color:var(--green)">+6–18%</td><td>Music 18–20%; Pocket Aces breakeven; events normalises</td></tr>
+        <tr><td class="label" style="color:var(--blue)">🐂 Bull</td><td>14.00</td><td>40x</td><td style="color:var(--blue)">₹560–580</td><td style="color:var(--blue)">+40–45%</td><td>Streaming paywall catalyst; Bhansali delivers; 22% CAGR</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Sector Premium Framework</div>
+  <div class="card">
+    <p style="font-size:15px;margin-bottom:12px"><strong>Why Saregama deserves a premium to Nifty:</strong></p>
+    <ul style="font-size:14px;color:var(--text-muted);line-height:2;padding-left:20px">
+      <li>Irreplaceable IP moat — 50% of India's recorded music; cannot be replicated at any price</li>
+      <li>Asset-light model — content is the primary asset; almost zero debt; high operating leverage to streaming growth</li>
+      <li>Recurring revenue — licensing is essentially annuity-like; does not need to be re-earned</li>
+      <li>Management track record — 10-year stock price CAGR 30%; consistent dividend payer</li>
+    </ul>
+    <p style="font-size:15px;margin-top:12px"><strong>Why caution on current multiple:</strong></p>
+    <ul style="font-size:14px;color:var(--red);line-height:2;padding-left:20px">
+      <li>PAT growth near-flat despite record EBITDA — depreciation absorbing operating gains</li>
+      <li>37x PE expensive for single-digit near-term PAT growth</li>
+      <li>Stock already corrected 43% from highs — but has stabilised; valuation not distressed</li>
+    </ul>
+  </div>
+
+  <div class="sec-head">DCF — Indicative Value</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Parameter</th><th>Value</th><th>Basis</th></tr></thead>
+      <tbody>
+        <tr><td class="label">WACC (Est.)</td><td>12–13%</td><td>Risk-free 7.2% + equity premium 5% + beta ~1.0</td></tr>
+        <tr><td class="label">Terminal Growth Rate</td><td>5%</td><td>Conservative; India GDP + inflation</td></tr>
+        <tr><td class="label">FY27 FCF (Base)</td><td>~₹180 Cr</td><td>CFO ~₹280 Cr less content capex ₹100 Cr</td></tr>
+        <tr><td class="label">DCF Implied Value</td><td>~₹430–490</td><td>10-year DCF at 12.5% WACC, 5% terminal growth</td></tr>
+        <tr><td class="label">Implied PE</td><td>~34–38x FY27E</td><td>Consistent with market pricing</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ======== TAB 9: THESIS ======== -->
+<div id="tab-9" class="tab-pane">
+  <div class="card" style="border-left:4px solid var(--orange)">
+    <div class="sec-head">Full Investment Thesis</div>
+    <p style="font-size:15px;line-height:1.8;margin-bottom:14px"><strong>Why this stock:</strong> Saregama India is not just an entertainment company — it is a royalty business masquerading as one. The company owns approximately 50% of all music ever commercially recorded in India — a catalogue built over 120 years that sits on its balance sheet at historical cost, dramatically understating its true economic value. In an era where streaming platforms are aggregating 100M+ paying subscribers globally on Indian music, the IP owner takes a cut of every stream, every film sync, every TV broadcast — permanently and without incremental cost. This is a structurally superior business model.</p>
+    <p style="font-size:15px;line-height:1.8;margin-bottom:14px"><strong>Why now:</strong> The stock has corrected ~43% from its 52-week high of ₹603 to ~₹343 (Screener) on fears around FY26 revenue de-growth. This de-growth is entirely explained by the absence of the Diljit Dosanjh India tour that inflated FY25 to ₹1,171 Cr. Strip out that ₹278 Cr one-off and FY26 core revenues grew ~15% organically. Q4 FY26 — the cleanest quarter — showed 19% revenue growth and 31% EBITDA growth, delivering the highest-ever quarterly EBITDA. The market is punishing Saregama for a base-effect decline, creating a reasonable entry point.</p>
+    <p style="font-size:15px;line-height:1.8;margin-bottom:14px"><strong>What the market is missing:</strong> The depreciation drag that is suppressing PAT — rising from ₹36 Cr in FY24 to ~₹74 Cr TTM — is a non-cash reflection of content investment, not operational deterioration. Adjusted EBITDA grew 13% to ₹405 Cr in FY26 and management's 32–33% EBITDA margin target for the medium term implies significant operating leverage as the music library matures and amortisation normalises. Additionally, Bhansali Productions tie-up and the Dubai entity are under-appreciated strategic moves that will contribute from FY27 onward.</p>
+    <p style="font-size:15px;line-height:1.8;margin-bottom:14px"><strong>What needs to go right:</strong> The thesis rests on three things: (1) music licensing revenue continues at 18–22% CAGR, which requires platforms to keep growing and ideally shift toward paid models; (2) content investments bear fruit — the 5-year payback model needs to hold, meaning acquisitions at the right price; and (3) depreciation as a % of revenue plateaus, allowing PAT to catch up to EBITDA growth in FY27–28. The CFO replacement is a near-term watch item — a quality hire restores governance confidence.</p>
+  </div>
+
+  <div class="sec-head">Key Monitorables</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Metric</th><th>Target</th><th>Frequency</th><th>Red Flag Level</th></tr></thead>
+      <tbody>
+        <tr><td class="label">Music Vertical Revenue Growth</td><td>18–22% YoY</td><td>Quarterly</td><td>Below 12% YoY for 2 consecutive quarters</td></tr>
+        <tr><td class="label">Adj. EBITDA Margin</td><td>30–33%</td><td>Quarterly</td><td>Below 26% for 2 quarters</td></tr>
+        <tr><td class="label">CFO / PAT Ratio</td><td>&gt;1.2x</td><td>Annual</td><td>Below 0.8x for 1 year</td></tr>
+        <tr><td class="label">New Content Investment Payback</td><td>5-year payback discipline maintained</td><td>Annual (concall)</td><td>Management abandons payback criteria</td></tr>
+        <tr><td class="label">CFO Appointment</td><td>Quality hire within 6 months</td><td>One-time</td><td>No CFO for 9+ months or weak hire</td></tr>
+        <tr><td class="label">Carvaan Units</td><td>Graceful decline &gt;10%; managed exit</td><td>Quarterly</td><td>Carvaan losses start impacting P&amp;L</td></tr>
+        <tr><td class="label">Promoter Shareholding</td><td>Stable or increasing</td><td>Quarterly</td><td>Pledging of promoter shares</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Exit Criteria</div>
+  <div class="card">
+    <ol style="font-size:15px;line-height:2;padding-left:20px;color:var(--text-muted)">
+      <li><strong style="color:var(--text)">Music growth falls below 10% YoY</strong> for two consecutive quarters — structural thesis broken.</li>
+      <li><strong style="color:var(--text)">Promoter pledging emerges</strong> at RPSG Group level — signals financial stress at parent.</li>
+      <li><strong style="color:var(--text)">Content acquisition indiscipline</strong> — payback period extended beyond 7 years or large one-time writeoffs.</li>
+      <li><strong style="color:var(--text)">PE re-rates above 50x</strong> on near-flat earnings — exit on valuation; revisit at lower multiples.</li>
+      <li><strong style="color:var(--text)">Streaming platform consolidation</strong> reduces royalty rates materially — licensing model monetisation impaired.</li>
+    </ol>
+  </div>
+
+  <div style="text-align:center;padding:30px 0">
+    <span class="verdict-big">ACCUMULATE</span>
+    <div style="font-size:15px;color:var(--text-muted);margin-top:10px">Conviction: 6/10 &nbsp;|&nbsp; Horizon: 2–3 years &nbsp;|&nbsp; Entry Zone: ₹360–420</div>
+  </div>
+</div>
+
+<!-- ======== TAB 10: RISKS ======== -->
+<div id="tab-10" class="tab-pane">
+  <div class="sec-head">Risk Matrix</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Risk</th><th>Category</th><th>Prob.</th><th>Impact</th><th>Mitigation</th></tr></thead>
+      <tbody>
+        <tr><td class="label">PAT growth muted — rising depreciation from content amortisation</td><td>Execution</td><td><span class="badge badge-high">HIGH</span></td><td><span class="badge badge-medium">MEDIUM</span></td><td>Depreciation should plateau FY28+; EBITDA leads PAT by 2–3 years</td></tr>
+        <tr><td class="label">Carvaan hardware in structural decline</td><td>Sector</td><td><span class="badge badge-high">HIGH</span></td><td><span class="badge badge-low">LOW</span></td><td>Revenue share diminishing (&lt;5% of revenue); mgmt winding down gracefully</td></tr>
+        <tr><td class="label">CFO vacancy — governance uncertainty</td><td>Governance</td><td><span class="badge badge-medium">MEDIUM</span></td><td><span class="badge badge-medium">MEDIUM</span></td><td>Interim management; RPSG Group financial depth; hire pending</td></tr>
+        <tr><td class="label">Events segment lumpiness</td><td>Execution</td><td><span class="badge badge-high">HIGH</span></td><td><span class="badge badge-medium">MEDIUM</span></td><td>Mgmt acknowledges lumpiness; excludes from core guidance</td></tr>
+        <tr><td class="label">Streaming platform royalty rate renegotiation</td><td>Sector</td><td><span class="badge badge-medium">MEDIUM</span></td><td><span class="badge badge-high">HIGH</span></td><td>Long-term licensing agreements; catalogue dominance gives pricing leverage</td></tr>
+        <tr><td class="label">T-Series competitive intensity (unlisted)</td><td>Competition</td><td><span class="badge badge-high">HIGH</span></td><td><span class="badge badge-medium">MEDIUM</span></td><td>Saregama focuses on IP ownership; T-Series distributes but less IP-heavy</td></tr>
+        <tr><td class="label">India paid streaming migration slower than expected</td><td>Macro</td><td><span class="badge badge-medium">MEDIUM</span></td><td><span class="badge badge-medium">MEDIUM</span></td><td>Ad-supported streaming still monetises catalogue; bull case deferred not cancelled</td></tr>
+        <tr><td class="label">Video segment decline accelerating</td><td>Execution</td><td><span class="badge badge-medium">MEDIUM</span></td><td><span class="badge badge-low">LOW</span></td><td>Management winding down in-house movie production; shifting to partnerships</td></tr>
+        <tr><td class="label">Content acquisition overpayment / impairment</td><td>Execution</td><td><span class="badge badge-low">LOW</span></td><td><span class="badge badge-high">HIGH</span></td><td>5-year payback discipline; Big 4 auditor scrutiny of content asset values</td></tr>
+        <tr><td class="label">Regulatory — OTT/copyright law changes</td><td>Regulatory</td><td><span class="badge badge-low">LOW</span></td><td><span class="badge badge-medium">MEDIUM</span></td><td>Strong IP ownership actually benefits from stronger copyright enforcement</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Risk Heatmap (Probability × Impact)</div>
+  <div class="card">
+    <div style="display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start">
+      <div>
+        <div style="display:grid;grid-template-columns:40px 1fr;gap:4px;align-items:center;margin-bottom:6px">
+          <div style="font-size:11px;color:var(--text-muted);text-align:center">HIGH</div>
+          <div style="display:grid;grid-template-columns:repeat(3,80px);gap:4px">
+            <div style="background:#FEF3C7;border-radius:4px;padding:8px;font-size:11px;text-align:center;font-weight:600;color:#92400E">MEDIUM</div>
+            <div style="background:#FEE2E2;border-radius:4px;padding:8px;font-size:11px;text-align:center;font-weight:600;color:#991B1B">HIGH</div>
+            <div style="background:#FEE2E2;border-radius:4px;padding:8px;font-size:11px;text-align:center;font-weight:600;color:#991B1B">CRITICAL</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:40px 1fr;gap:4px;align-items:center;margin-bottom:6px">
+          <div style="font-size:11px;color:var(--text-muted);text-align:center">MED</div>
+          <div style="display:grid;grid-template-columns:repeat(3,80px);gap:4px">
+            <div style="background:#F0FDF4;border-radius:4px;padding:8px;font-size:11px;text-align:center;font-weight:600;color:#166534">LOW</div>
+            <div style="background:#FEF3C7;border-radius:4px;padding:8px;font-size:11px;text-align:center;font-weight:600;color:#92400E">MEDIUM</div>
+            <div style="background:#FEE2E2;border-radius:4px;padding:8px;font-size:11px;text-align:center;font-weight:600;color:#991B1B">HIGH</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:40px 1fr;gap:4px;align-items:center">
+          <div style="font-size:11px;color:var(--text-muted);text-align:center">LOW</div>
+          <div style="display:grid;grid-template-columns:repeat(3,80px);gap:4px">
+            <div style="background:#F0FDF4;border-radius:4px;padding:8px;font-size:11px;text-align:center;font-weight:600;color:#166534">MINIMAL</div>
+            <div style="background:#F0FDF4;border-radius:4px;padding:8px;font-size:11px;text-align:center;font-weight:600;color:#166534">LOW</div>
+            <div style="background:#FEF3C7;border-radius:4px;padding:8px;font-size:11px;text-align:center;font-weight:600;color:#92400E">MEDIUM</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:40px 1fr;gap:4px;margin-top:4px">
+          <div></div>
+          <div style="display:grid;grid-template-columns:repeat(3,80px);gap:4px">
+            <div style="font-size:11px;color:var(--text-muted);text-align:center">LOW</div>
+            <div style="font-size:11px;color:var(--text-muted);text-align:center">MED</div>
+            <div style="font-size:11px;color:var(--text-muted);text-align:center">HIGH</div>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;padding-left:44px">← Impact →</div>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px">Risk Placement</div>
+        <ul style="font-size:13px;color:var(--text-muted);line-height:1.9;padding-left:16px">
+          <li>🔴 Streaming royalty cut: High Prob × High Impact = HIGH</li>
+          <li>🟡 PAT muted / depreciation: High Prob × Medium Impact = MEDIUM</li>
+          <li>🟡 CFO vacancy: Medium Prob × Medium Impact = MEDIUM</li>
+          <li>🟡 Events lumpiness: High Prob × Medium Impact = MEDIUM</li>
+          <li>🟢 Carvaan decline: High Prob × Low Impact = LOW</li>
+          <li>🟢 Video segment: Medium Prob × Low Impact = LOW</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== TAB 11: CONCALL ======== -->
+<div id="tab-11" class="tab-pane">
+  <div class="concall-card">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <h3>Q4 FY26 Concall — May 14, 2026</h3>
+      <span class="badge badge-green">Confident</span>
+      <span class="badge badge-blue">Record EBITDA</span>
+    </div>
+    <div class="concall-meta">Full Year FY26 + Q4 FY26 Results Call &nbsp;|&nbsp; MD Vikram Mehra + VC Avarna Jain</div>
+    <div class="sec-head" style="margin-top:16px">Key Highlights</div>
+    <ul style="font-size:14px;color:var(--text-muted);line-height:2;padding-left:20px;margin-bottom:16px">
+      <li>Q4 revenue ₹287 Cr (+19% YoY); highest-ever quarterly Adj. EBITDA ₹133 Cr (+31% YoY)</li>
+      <li>Full-year FY26 Adj. EBITDA ₹405 Cr (+13% YoY); music vertical ₹814 Cr (+17% YoY)</li>
+      <li>FY27 content investment guided at ₹300–350 Cr; post-FY27 grows only at inflation rate</li>
+      <li>Dubai subsidiary incorporated for global diaspora events strategy</li>
+      <li>Music EBITDA margin 68% in Q4 FY26 — stable YoY; structural strength confirmed</li>
+      <li>Avarna Jain: "Highest ever EBITDA; strong position with balanced investment and profitability outlook"</li>
+    </ul>
+    <div class="qa-row">
+      <div class="qa-q">Q: Why should we evaluate Saregama on trailing 12-month basis?</div>
+      <div class="qa-a">A (Vikram Mehra): Focus on long-term music growth — 18% in 9M FY26. Target 21–23% CAGR medium-to-long term. Build sustainable model through new content investment rather than relying solely on legacy catalogue.</div>
+      <div class="qa-imp">📌 Implication: Management wants investors to look through event lumpiness at core music metrics.</div>
+    </div>
+    <div class="qa-row">
+      <div class="qa-q">Q: What about Carvaan decline?</div>
+      <div class="qa-a">A: Carvaan sales declining (-25% YoY in Q4); management acknowledges this is structural. Strategy is graceful wind-down while hardware contributes to brand recall for elderly demographics.</div>
+      <div class="qa-imp">📌 Implication: Not a business mgmt is betting on; no incremental capex; orderly exit.</div>
+    </div>
+  </div>
+
+  <div class="concall-card">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <h3>Q3 FY26 Concall — February 3, 2026</h3>
+      <span class="badge badge-green">Constructive</span>
+      <span class="badge badge-blue">Bhansali Stake</span>
+    </div>
+    <div class="concall-meta">Q3 FY26 Results Call (Dec 2025 quarter) &nbsp;|&nbsp; MD Vikram Mehra</div>
+    <div class="sec-head" style="margin-top:16px">Key Highlights</div>
+    <ul style="font-size:14px;color:var(--text-muted);line-height:2;padding-left:20px;margin-bottom:16px">
+      <li>Music vertical +29% YoY in Q3; 18% growth in 9M — on track for 21–23% guidance</li>
+      <li>Strategic investment in Bhansali Productions — minority stake + exclusive Hindi film music access at pre-agreed cost</li>
+      <li>Artist management: 60 new artists in quarter, total 270 managed; Pocket Aces breakeven target maintained</li>
+      <li>GenAI video tools: "significantly reduced time and cost" for music video production</li>
+      <li>Content investment revised down to ₹275–300 Cr for FY26 due to delays in some film releases</li>
+      <li>India paid subscription penetration &lt;1%; company's revenue outlook does not factor in paywall boom</li>
+    </ul>
+    <div class="qa-row">
+      <div class="qa-q">Q: Can you explain the Bhansali Productions deal economics?</div>
+      <div class="qa-a">A: Minority investment at future-oriented valuation. Gets exclusive access to Hindi film music from marquee Bhansali titles at pre-agreed acquisition cost. This strengthens pipeline while improving cost certainty — we know what we'll pay for premium content several years out.</div>
+      <div class="qa-imp">📌 Implication: Smart strategic capital allocation — paying now for certainty on premium Bollywood music that would otherwise fetch very high prices at auction.</div>
+    </div>
+    <div class="qa-row">
+      <div class="qa-q">Q: Guidance upgrade/downgrade vs prior quarter?</div>
+      <div class="qa-a">A: FY26 content investment revised down slightly (₹300 Cr → ₹275–300 Cr) due to film release delays — not a permanent revision. Full ₹1,000 Cr three-year commitment (FY25–27) intact. FY27 budget ₹300–350 Cr.</div>
+      <div class="qa-imp">📌 Implication: Minor timing delay — not a red flag. Three-year content commitment intact.</div>
+    </div>
+  </div>
+
+  <div class="sec-head">Management Tone Assessment</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Dimension</th><th>Assessment</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td class="label">Overall Tone</td><td><span class="badge badge-green">CONFIDENT</span></td><td>Consistent 21–23% guidance; record EBITDA framing; "path breaking year" language</td></tr>
+        <tr><td class="label">On Events Lumpiness</td><td><span class="badge badge-neutral">TRANSPARENT</span></td><td>Explicitly acknowledged lumpiness; told investors to track trailing 12M basis</td></tr>
+        <tr><td class="label">On Carvaan</td><td><span class="badge badge-neutral">REALISTIC</span></td><td>No attempt to defend hardware; graceful wind-down acknowledged</td></tr>
+        <tr><td class="label">On Content Investment</td><td><span class="badge badge-green">DISCIPLINED</span></td><td>5-year payback model repeatedly cited; FY28+ content grows at inflation only</td></tr>
+        <tr><td class="label">On CFO Departure</td><td><span class="badge badge-amber-flags">BRIEF</span></td><td>Minimal elaboration on succession plan; potential concern</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ======== TAB 12: CAPITAL ALLOCATION ======== -->
+<div id="tab-12" class="tab-pane">
+  <div class="chart-half">
+    <div class="chart-wrap">
+      <h3>Content Investment vs CFO (₹ Cr)</h3>
+      <canvas id="capexChart" height="220"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <h3>CFO / PAT Ratio — Cash Conversion Quality</h3>
+      <canvas id="cfPatChart" height="220"></canvas>
+    </div>
+  </div>
+
+  <div class="sec-head">Dividend History</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>FY</th><th>DPS (₹)</th><th>Payout %</th><th>Div. Yield (at CMP ~₹400)</th></tr></thead>
+      <tbody>
+        <tr><td class="label">FY21</td><td>2.00</td><td>31%</td><td>~0.5%</td></tr>
+        <tr><td class="label">FY22</td><td>3.00</td><td>38%</td><td>~0.75%</td></tr>
+        <tr><td class="label">FY23</td><td>3.00</td><td>31%</td><td>~0.75%</td></tr>
+        <tr><td class="label">FY24</td><td>4.00</td><td>39%</td><td>~1.0%</td></tr>
+        <tr><td class="label">FY25</td><td>4.50</td><td>42%</td><td>~1.1%</td></tr>
+        <tr class="highlight-col"><td class="label">FY26E</td><td>~4.50</td><td>~42%</td><td>~1.1%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Debt Repayment Track Record</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Year</th><th>Borrowings (₹ Cr)</th><th>D/E Ratio</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td class="label">FY19</td><td>64</td><td>0.16x</td><td>Peak borrowings — content + Carvaan investment phase</td></tr>
+        <tr><td class="label">FY20</td><td>10</td><td>0.03x</td><td>Rapid deleveraging</td></tr>
+        <tr><td class="label">FY21</td><td>1</td><td>&lt;0.01x</td><td>Essentially debt-free</td></tr>
+        <tr><td class="label">FY22–25</td><td>1–5</td><td>~0.0x</td><td>Maintained near-zero borrowings despite QIP deployment</td></tr>
+        <tr class="highlight-col"><td class="label">FY26</td><td>~3</td><td>&lt;0.01x</td><td>Debt-free status confirmed</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Capital Allocation Quality Assessment</div>
+  <div class="card">
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Area</th><th>Assessment</th><th>Score</th></tr></thead>
+        <tbody>
+          <tr><td class="label">Content Investment Discipline</td><td>5-year payback rule; FY28+ at inflation only</td><td style="color:var(--green)">8/10</td></tr>
+          <tr><td class="label">Debt Management</td><td>Near-zero debt maintained despite ₹1,000 Cr content commitment</td><td style="color:var(--green)">9/10</td></tr>
+          <tr><td class="label">Dividend Consistency</td><td>Paid every year; payout rising; yield modest but growing</td><td style="color:var(--green)">8/10</td></tr>
+          <tr><td class="label">Cash Conversion (CFO/PAT)</td><td>FY25 CFO ₹331 Cr vs PAT ₹204 Cr → 1.62x; strong</td><td style="color:var(--green)">9/10</td></tr>
+          <tr><td class="label">M&amp;A / Investments</td><td>QIP ₹750 Cr deployed into content/investments; Bhansali strategic</td><td style="color:var(--amber)">7/10</td></tr>
+          <tr><td class="label">Buybacks</td><td>No buyback history — reinvests in content IP</td><td style="color:var(--text-muted)">N/A</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ======== TAB 13: OWNERSHIP ======== -->
+<div id="tab-13" class="tab-pane">
+  <div class="chart-half">
+    <div class="chart-wrap">
+      <h3>Promoter Shareholding % (Quarterly Trend)</h3>
+      <canvas id="promoChart" height="220"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <h3>FII + DII Trend % (Quarterly)</h3>
+      <canvas id="fiiDiiChart" height="220"></canvas>
+    </div>
+  </div>
+
+  <div class="sec-head">Current Shareholding Structure (Dec 2025)</div>
+  <div style="margin-bottom:16px">
+    <div class="own-bar">
+      <div class="own-seg" style="width:60.4%;background:#0F1F3D">60.4% Promoter</div>
+      <div class="own-seg" style="width:14.2%;background:#1D4ED8">14.2% FII</div>
+      <div class="own-seg" style="width:5.0%;background:#16A34A">5.0% DII</div>
+      <div class="own-seg" style="width:20.4%;background:#64748B">20.4% Public</div>
+    </div>
+    <div style="font-size:12px;color:var(--text-muted);margin-top:4px">As of Dec 2025 quarter</div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Category</th><th>Mar 2023</th><th>Mar 2024</th><th>Sep 2024</th><th>Mar 2025</th><th class="highlight-col">Dec 2025</th><th>Trend</th></tr></thead>
+      <tbody>
+        <tr><td class="label">Promoters</td><td>58.49%</td><td>59.09%</td><td>59.38%</td><td>59.65%</td><td class="highlight-col">60.39%</td><td style="color:var(--green)">▲ Creeping up</td></tr>
+        <tr><td class="label">FIIs</td><td>17.70%</td><td>16.05%</td><td>17.29%</td><td>16.45%</td><td class="highlight-col">14.18%</td><td style="color:var(--red)">▼ Reducing</td></tr>
+        <tr><td class="label">DIIs</td><td>2.43%</td><td>2.58%</td><td>4.00%</td><td>4.63%</td><td class="highlight-col">5.04%</td><td style="color:var(--green)">▲ Increasing</td></tr>
+        <tr><td class="label">Public</td><td>21.13%</td><td>22.00%</td><td>19.08%</td><td>18.97%</td><td class="highlight-col">19.93%</td><td style="color:var(--amber)">→ Stable</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Ownership Quality Commentary</div>
+  <div class="card">
+    <ul style="font-size:15px;line-height:2;padding-left:20px;color:var(--text-muted)">
+      <li><strong style="color:var(--green)">Promoter buying:</strong> Promoters have consistently increased from 57.65% (Mar 2022) to 60.39% (Dec 2025) — a creeping open market buyout signal; strong alignment with minority shareholders.</li>
+      <li><strong style="color:var(--amber)">FII reducing:</strong> FII holding declined from 17.7% peak (Mar 2023) to 14.2% (Dec 2025) — likely some profit-taking and rotation after peak valuations. Worth monitoring for further outflows.</li>
+      <li><strong style="color:var(--green)">DII increasing:</strong> DII stake doubled from 2.4% to 5.0% over 2 years — domestic institutions accumulating at lower levels. Positive signal.</li>
+      <li><strong style="color:var(--green)">No pledging:</strong> No promoter pledging flagged in any recent filing. Zero debt at company level aligns with this.</li>
+      <li><strong style="color:var(--green)">Shareholder count:</strong> ~73,000 shareholders — healthy retail participation; not a concentrated float.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ======== TAB 14: EVENTS ======== -->
+<div id="tab-14" class="tab-pane">
+  <div class="sec-head">Key Events Timeline (Last 12 Months)</div>
+  <ul class="timeline">
+    <li>
+      <div class="tl-date">14 May 2026</div>
+      <div class="tl-content">
+        <div style="display:flex;gap:8px;margin-bottom:4px"><span class="badge badge-green">Results</span></div>
+        <h4>Q4 FY26 &amp; FY26 Full Year Results Declared</h4>
+        <p>Record quarterly EBITDA ₹133 Cr (+31% YoY); Q4 revenue ₹287 Cr (+19%). PAT ₹75 Cr (+25%). Stock surged 15.6% post-results to ₹387. Auditors: BSR &amp; Co LLP, unmodified opinion.</p>
+      </div>
+    </li>
+    <li>
+      <div class="tl-date">Feb 2026</div>
+      <div class="tl-content">
+        <div style="display:flex;gap:8px;margin-bottom:4px"><span class="badge badge-medium">Mgmt Change</span></div>
+        <h4>CFO Pankaj Chaturvedi Resigns</h4>
+        <p>Resigned for personal reasons; effective close of business March 31, 2026. New CFO appointment pending. Key watch item for governance.</p>
+      </div>
+    </li>
+    <li>
+      <div class="tl-date">Feb 2026</div>
+      <div class="tl-content">
+        <div style="display:flex;gap:8px;margin-bottom:4px"><span class="badge badge-blue">Acquisition</span></div>
+        <h4>Bhansali Productions Minority Stake</h4>
+        <p>Strategic investment securing exclusive access to Bollywood marquee music. Pre-agreed acquisition cost provides cost certainty for premium content pipeline. Removes risk of competitive bidding for Bhansali titles.</p>
+      </div>
+    </li>
+    <li>
+      <div class="tl-date">Feb 2026</div>
+      <div class="tl-content">
+        <div style="display:flex;gap:8px;margin-bottom:4px"><span class="badge badge-blue">Expansion</span></div>
+        <h4>Dubai Subsidiary Incorporated</h4>
+        <p>Saregama Performing Arts and Music Festivals L.L.C. S.O.C — AED 1,000,000 capital; wholly-owned. Formalises global diaspora events monetisation strategy for Middle East, SE Asia, and international markets.</p>
+      </div>
+    </li>
+    <li>
+      <div class="tl-date">Nov 2025</div>
+      <div class="tl-content">
+        <div style="display:flex;gap:8px;margin-bottom:4px"><span class="badge badge-neutral">Results</span></div>
+        <h4>Q2 FY26 Results — Muted (Stock -5.7%)</h4>
+        <p>Revenue ₹230 Cr (-5% YoY); PAT ₹43.8 Cr (-2% YoY). Results initially disappointed — YoY base effect from Q2 FY25 events. Interim dividend ₹4.50/sh declared. Market read negativity despite steady underlying margins.</p>
+      </div>
+    </li>
+    <li>
+      <div class="tl-date">Oct 2025</div>
+      <div class="tl-content">
+        <div style="display:flex;gap:8px;margin-bottom:4px"><span class="badge badge-blue">Events</span></div>
+        <h4>Diljit Dosanjh Overseas Tour — Malaysia, HK, Australia, NZ</h4>
+        <p>Followed domestic India tour in FY25. International diaspora expansion demonstrates global monetisation. Q3 FY26 events revenue ₹278 Mn (much lower than ₹2,789 Mn Q3 FY25 domestic).</p>
+      </div>
+    </li>
+    <li>
+      <div class="tl-date">Aug 2025</div>
+      <div class="tl-content">
+        <div style="display:flex;gap:8px;margin-bottom:4px"><span class="badge badge-green">Rating</span></div>
+        <h4>CARE Ratings Reaffirmed — CARE A / A1</h4>
+        <p>Long-term and short-term bank facility ratings reaffirmed with stable outlook. Reflects debt-free status, strong cash generation, and IP library quality. No adverse change from FY24 ratings.</p>
+      </div>
+    </li>
+    <li>
+      <div class="tl-date">Mar 2026</div>
+      <div class="tl-content">
+        <div style="display:flex;gap:8px;margin-bottom:4px"><span class="badge badge-blue">Investor Relations</span></div>
+        <h4>Arihant Capital Bharat Connect Conference</h4>
+        <p>Saregama participated in investor conference (virtual, Mar 10, 2026) — regular IR activity shows management accessibility.</p>
+      </div>
+    </li>
+  </ul>
+
+  <div class="sec-head">Upcoming Catalysts</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Event</th><th>Expected Timing</th><th>Significance</th></tr></thead>
+      <tbody>
+        <tr><td class="label">Q1 FY27 Results</td><td>August 2026</td><td>First full quarter of post-content-investment cycle; will show if FY27 budget deployed effectively</td></tr>
+        <tr><td class="label">New CFO Announcement</td><td>Expected Q1 FY27</td><td>HIGH — governance confidence restorer; quality hire is a buy signal</td></tr>
+        <tr><td class="label">FY26 Annual Report</td><td>July–Aug 2026</td><td>Detailed segment disclosures; contingent liabilities; KAMs from auditors; Bhansali stake value</td></tr>
+        <tr><td class="label">FY27 Content Deployment Update</td><td>Each quarterly concall</td><td>Whether ₹300–350 Cr budget being deployed with 5-year payback discipline</td></tr>
+        <tr><td class="label">UN40 Event Format — Next Edition</td><td>Feb 2027 (guided)</td><td>OPTIONALITY — proves events can be a repeatable scalable format for 40+ demographic</td></tr>
+        <tr><td class="label">Streaming Paywall Moves by JioSaavn / Spotify India</td><td>Ongoing watch</td><td>KEY BULL CATALYST — any paywall announcement would be significant re-rating trigger</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ======== TAB 15: LIQUIDITY ======== -->
+<div id="tab-15" class="tab-pane">
+  <div class="sec-head">Liquidity Overview</div>
+  <div class="card-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Cash &amp; Equivalents (FY25)</div>
+      <div class="kpi-value">~₹350 Cr</div>
+      <div class="kpi-spark">
+        <svg class="spark-svg" width="80" height="30" viewBox="0 0 80 30">
+          <polyline points="0,25 13,20 26,15 39,18 52,10 65,6 78,8" fill="none" stroke="#16A34A" stroke-width="2"/>
+        </svg>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted)">Cash + liquid investments</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Current Ratio (Est. FY25)</div>
+      <div class="kpi-value">~2.1x</div>
+      <div class="kpi-spark">
+        <svg class="spark-svg" width="80" height="30" viewBox="0 0 80 30">
+          <polyline points="0,15 13,12 26,10 39,8 52,10 65,9 78,9" fill="none" stroke="#16A34A" stroke-width="2"/>
+        </svg>
+      </div>
+      <div style="font-size:11px;color:var(--green)">Comfortable</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Borrowings (FY25)</div>
+      <div class="kpi-value">₹3 Cr</div>
+      <div class="kpi-spark">
+        <svg class="spark-svg" width="80" height="30" viewBox="0 0 80 30">
+          <polyline points="0,5 13,8 26,25 39,25 52,22 65,20 78,22" fill="none" stroke="#16A34A" stroke-width="2"/>
+        </svg>
+      </div>
+      <div style="font-size:11px;color:var(--green)">Near debt-free</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">CFO FY25</div>
+      <div class="kpi-value">₹331 Cr</div>
+      <div class="kpi-spark">
+        <svg class="spark-svg" width="80" height="30" viewBox="0 0 80 30">
+          <polyline points="0,20 13,18 26,22 39,22 52,22 65,5 78,4" fill="none" stroke="#16A34A" stroke-width="2"/>
+        </svg>
+      </div>
+      <div style="font-size:11px;color:var(--green)">Strong generation</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Interest Coverage</div>
+      <div class="kpi-value">&gt;40x</div>
+      <div class="kpi-spark">
+        <svg class="spark-svg" width="80" height="30" viewBox="0 0 80 30">
+          <polyline points="0,20 13,18 26,15 39,10 52,5 65,3 78,3" fill="none" stroke="#16A34A" stroke-width="2"/>
+        </svg>
+      </div>
+      <div style="font-size:11px;color:var(--green)">Negligible interest cost</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">CARE Rating (LT / ST)</div>
+      <div class="kpi-value" style="font-size:18px">A / A1</div>
+      <div style="margin-top:8px"></div>
+      <div style="font-size:11px;color:var(--green)">Stable outlook (Aug 2025)</div>
+    </div>
+  </div>
+
+  <div class="sec-head">Working Capital &amp; Cash Conversion Trend</div>
+  <div class="chart-half">
+    <div class="chart-wrap">
+      <h3>Working Capital Days Trend</h3>
+      <canvas id="wcChart" height="220"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <h3>Cash &amp; Investments vs Borrowings (₹ Cr)</h3>
+      <canvas id="cashDebtChart" height="220"></canvas>
+    </div>
+  </div>
+
+  <div class="sec-head">Detailed Working Capital Ratios</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th>Metric</th><th>FY20</th><th>FY21</th><th>FY22</th><th>FY23</th><th>FY24</th><th class="highlight-col">FY25</th><th>Trend</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="label">Debtor Days (DSO)</td><td>76</td><td>72</td><td>68</td><td>73</td><td>72</td><td class="highlight-col">45</td><td style="color:var(--green)">▼ Improving sharply</td></tr>
+        <tr><td class="label">Inventory Days (DIO)</td><td>---------</td><td>1,030</td><td>270</td><td>266</td><td>376</td><td class="highlight-col">161</td><td style="color:var(--green)">▼ Content cycle faster</td></tr>
+        <tr><td class="label">Payable Days (DPO)</td><td>---------</td><td>838</td><td>165</td><td>114</td><td>147</td><td class="highlight-col">86</td><td style="color:var(--amber)">▼ Paying faster</td></tr>
+        <tr><td class="label">Cash Conv. Cycle</td><td>76</td><td>264</td><td>173</td><td>226</td><td>302</td><td class="highlight-col">120</td><td style="color:var(--green)">▼ Strong improvement</td></tr>
+        <tr><td class="label">Working Capital Days</td><td>98</td><td>35</td><td>83</td><td>98</td><td>121</td><td class="highlight-col">40</td><td style="color:var(--green)">▼ Best in 5 years</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Balance Sheet Liquidity Snapshot</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Item</th><th>FY23 (₹ Cr)</th><th>FY24 (₹ Cr)</th><th class="highlight-col">FY25 (₹ Cr)</th><th>Comment</th></tr></thead>
+      <tbody>
+        <tr><td class="label">Borrowings (Short + Long term)</td><td>1</td><td>5</td><td class="highlight-col">3</td><td style="color:var(--green)">Negligible; near debt-free</td></tr>
+        <tr><td class="label">Investments (Liquid + Non-liquid)</td><td>239</td><td>118</td><td class="highlight-col">111</td><td>Mostly liquid MF / fixed deposits</td></tr>
+        <tr><td class="label">Other Current Assets (incl. cash)</td><td>1,124</td><td>1,168</td><td class="highlight-col">1,149</td><td>Includes receivables + content advances</td></tr>
+        <tr><td class="label">Total Other Liabilities</td><td>361</td><td>559</td><td class="highlight-col">509</td><td>Trade payables + deferred income</td></tr>
+        <tr><td class="label">Net Debt / (Cash)</td><td style="color:var(--green)">(238)</td><td style="color:var(--green)">(113)</td><td class="highlight-col" style="color:var(--green)">(108)</td><td style="color:var(--green)">Net cash positive every year</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Cash Flow Quality Assessment</div>
+  <div class="card">
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Dimension</th><th>FY25 Value</th><th>Assessment</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td class="label">CFO / PAT (Cash Conversion)</td><td>1.62x</td><td style="color:var(--green)">STRONG</td><td>PAT understated vs operating cash; non-cash depreciation boost</td></tr>
+          <tr><td class="label">CFO / Revenue</td><td>28%</td><td style="color:var(--green)">HEALTHY</td><td>High for a content-IP business; licensing is cash-generative</td></tr>
+          <tr><td class="label">FCF (CFO minus CFI)</td><td>₹111 Cr</td><td style="color:var(--amber)">ADEQUATE</td><td>Lower FCF in content-investment years; will improve FY28+</td></tr>
+          <tr><td class="label">Interest Coverage</td><td>&gt;40x</td><td style="color:var(--green)">EXCELLENT</td><td>Finance cost only ₹6 Cr on ₹277 Cr EBITDA</td></tr>
+          <tr><td class="label">Dividend Adequacy</td><td>₹87 Cr (42% payout)</td><td style="color:var(--green)">SUSTAINED</td><td>Covered 3.8x by CFO; no risk to dividend</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="sec-head">Liquidity Verdict</div>
+  <div class="card" style="border-left:4px solid var(--green)">
+    <p style="font-size:15px;line-height:1.8">Saregama's liquidity profile is one of the strongest in the Indian media sector. With net cash of ~₹108 Cr, near-zero borrowings (₹3 Cr), and FY25 CFO of ₹331 Cr — the highest in company history — the balance sheet is exceptionally clean. Working capital days improved dramatically from 121 days (FY24) to 40 days (FY25), reflecting faster licensing receivable collection and better payables management. The CARE A/A1 reaffirmation with stable outlook as of August 2025 independently validates this assessment. There is no near-term liquidity risk, and the company has the capacity to self-fund its ₹300–350 Cr FY27 content investment entirely from operating cash flows without any external financing.</p>
+  </div>
+</div>
+
+<!-- ======== TAB 16: TECHNICALS ======== -->
+<div id="tab-16" class="tab-pane">
+  <div class="card" style="background:var(--highlight);border-left:4px solid var(--amber)">
+    <p style="font-size:13px;color:var(--text-muted)">⚠ Technical data is based on publicly available price history and analyst commentary as of May 2026. Charts are illustrative of price structure — not live feeds. Always verify with a live charting platform before trading.</p>
+  </div>
+
+  <div class="sec-head">Price Structure Summary</div>
+  <div class="card-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">CMP</div>
+      <div class="kpi-value">₹~400</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:6px">Post Q4 FY26 results</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">52W High</div>
+      <div class="kpi-value">₹603</div>
+      <div style="font-size:11px;color:var(--red);margin-top:6px">-33.7% from high</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">52W Low</div>
+      <div class="kpi-value">₹307</div>
+      <div style="font-size:11px;color:var(--green);margin-top:6px">+30% from low</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">1Y Return</div>
+      <div class="kpi-value">-31%</div>
+      <div style="font-size:11px;color:var(--red);margin-top:6px">vs Nifty 500 ~+8%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">3Y Return</div>
+      <div class="kpi-value">+4%</div>
+      <div style="font-size:11px;color:var(--amber);margin-top:6px">CAGR; significant de-rating</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Momentum Score</div>
+      <div class="kpi-value">53.6</div>
+      <div style="font-size:11px;color:var(--amber);margin-top:6px">Neutral (Trendlyne)</div>
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <h3>Illustrative Price History &amp; Key Levels (₹)</h3>
+    <canvas id="priceChart" height="140"></canvas>
+  </div>
+
+  <div class="sec-head">Key Technical Levels</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Level Type</th><th>Price (₹)</th><th>Significance</th><th>Action Zone</th></tr></thead>
+      <tbody>
+        <tr><td class="label">52-Week High</td><td>603</td><td>Prior bull market peak; strong resistance</td><td><span class="badge badge-high">RESISTANCE</span></td></tr>
+        <tr><td class="label">All-Time High</td><td>~680</td><td>ATH set during 2021–22 bull run</td><td><span class="badge badge-high">STRONG RESISTANCE</span></td></tr>
+        <tr><td class="label">Analyst consensus target</td><td>~572</td><td>Trendlyne 3-analyst average target</td><td><span class="badge badge-blue">PRICE TARGET</span></td></tr>
+        <tr><td class="label">Current trading range</td><td>380–420</td><td>Post-results consolidation; base forming</td><td><span class="badge badge-medium">ACCUMULATE ZONE</span></td></tr>
+        <tr><td class="label">Support 1 (recent base)</td><td>~370</td><td>Prior breakout level; now support</td><td><span class="badge badge-low">SUPPORT</span></td></tr>
+        <tr><td class="label">Support 2 (52W Low area)</td><td>307–320</td><td>Strong structural support; multiple tests</td><td><span class="badge badge-low">STRONG SUPPORT</span></td></tr>
+        <tr><td class="label">Stop Loss (trailing)</td><td>~350</td><td>Break below this invalidates near-term base</td><td><span class="badge badge-high">STOP LOSS</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="chart-half">
+    <div class="chart-wrap">
+      <h3>Annual Returns vs Nifty 500 (%)</h3>
+      <canvas id="relReturnChart" height="220"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <h3>Quarterly Price Range (₹) — Last 8 Quarters</h3>
+      <canvas id="qPriceChart" height="220"></canvas>
+    </div>
+  </div>
+
+  <div class="sec-head">Technical Indicators Summary</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Indicator</th><th>Signal</th><th>Reading</th><th>Implication</th></tr></thead>
+      <tbody>
+        <tr><td class="label">Trend (1 Year)</td><td><span class="badge badge-high">BEARISH</span></td><td>Down 31%; below 200DMA</td><td>Medium-term trend still weak; wait for trend reversal confirmation</td></tr>
+        <tr><td class="label">Trend (3 Month)</td><td><span class="badge badge-medium">RECOVERING</span></td><td>+30% from 52W low of ₹307</td><td>Base forming after Q4 results; bullish short-term reaction</td></tr>
+        <tr><td class="label">200-Day SMA</td><td><span class="badge badge-medium">BELOW</span></td><td>Est. 200DMA ~₹460–480</td><td>CMP below 200DMA; not yet technically bullish</td></tr>
+        <tr><td class="label">50-Day SMA</td><td><span class="badge badge-medium">TESTING</span></td><td>Est. 50DMA ~₹390–410</td><td>CMP at 50DMA; pivotal level to watch</td></tr>
+        <tr><td class="label">RSI (14D)</td><td><span class="badge badge-neutral">NEUTRAL</span></td><td>~45–55 range (est.)</td><td>Neither overbought nor oversold; balanced</td></tr>
+        <tr><td class="label">Volume Trend</td><td><span class="badge badge-medium">ELEVATED</span></td><td>479K shares Q4 results day</td><td>Heavy volume on Q4 results (+15.6%) shows accumulation interest</td></tr>
+        <tr><td class="label">Momentum Score</td><td><span class="badge badge-neutral">NEUTRAL</span></td><td>53.6 / 100 (Trendlyne)</td><td>Mid-range momentum; not a momentum trade currently</td></tr>
+        <tr><td class="label">1Y vs Nifty 500</td><td><span class="badge badge-high">UNDERPERFORM</span></td><td>-31% vs +8%</td><td>Heavy underperformance; mean reversion trade possible if earnings improve</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">Technical Setup &amp; Investor Guidance</div>
+  <div class="card" style="border-left:4px solid var(--orange)">
+    <p style="font-size:15px;line-height:1.8;margin-bottom:14px"><strong>Current Setup:</strong> SAREGAMA has corrected ~43% from its 52-week high of ₹603 and is now consolidating in the ₹380–420 range after a sharp Q4 FY26 results-driven rally (+15.6% in one session). The stock broke above ₹370 resistance following results, forming a higher base at ~₹390. This is a classic "results catalyst + base formation" technical setup.</p>
+    <p style="font-size:15px;line-height:1.8;margin-bottom:14px"><strong>The Case for Accumulation:</strong> The stock is below its 200DMA (~₹460–480), which technically keeps the medium-term trend bearish. However, for a fundamental investor, this is precisely the zone where patient accumulation makes sense — price is weak, but business fundamentals (record EBITDA, music 17% growth) are recovering. The ₹360–420 zone offers an attractive accumulate band for a 2–3 year horizon.</p>
+    <p style="font-size:15px;line-height:1.8"><strong>Bull Case Trigger:</strong> A close above ₹470–480 (200DMA zone) on volume would technically signal a trend change and could attract momentum buyers, accelerating the move toward ₹550–572 (analyst targets). The key catalyst would be either a streaming paywall announcement or a strong Q1 FY27 print showing 20%+ music revenue growth.</p>
+  </div>
+
+  <div class="sec-head">Stock Price CAGR History</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Period</th><th>Stock Price CAGR</th><th>Context</th></tr></thead>
+      <tbody>
+        <tr><td class="label">10 Years</td><td style="color:var(--green)">30% CAGR</td><td>One of the best-performing entertainment stocks over the decade</td></tr>
+        <tr><td class="label">5 Years</td><td style="color:var(--green)">16% CAGR</td><td>Post-COVID re-rating driven by digital streaming monetisation</td></tr>
+        <tr><td class="label">3 Years</td><td style="color:var(--amber)">4% CAGR</td><td>De-rating as PAT growth slowed and multiple compressed</td></tr>
+        <tr><td class="label">1 Year</td><td style="color:var(--red)">-31%</td><td>Events base effect + CFO departure + market de-rating</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- DISCLAIMER BANNER -->
+<div class="disclaimer-banner">
+  ⚠ Data sourced from public sources (Screener.in, BSE, Business Standard) for analytical purposes only. Not SEBI-registered investment advice. Verify all figures before making investment decisions.
+</div>
+
+<script>
+// ============ THEME TOGGLE ============
+function toggleTheme() {
+  const html = document.documentElement;
+  const btn = document.getElementById('theme-toggle');
+  if (html.getAttribute('data-theme') === 'dark') {
+    html.setAttribute('data-theme', 'light');
+    btn.textContent = '🌙 Dark';
+  } else {
+    html.setAttribute('data-theme', 'dark');
+    btn.textContent = '☀️ Light';
+  }
+}
+
+// ============ TAB SWITCHING ============
+function showTab(n) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const pane = document.getElementById('tab-' + n);
+  if (pane) pane.classList.add('active');
+  const btns = document.querySelectorAll('.tab-btn');
+  if (btns[n]) btns[n].classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ============ CHART HELPERS ============
+Chart.defaults.font.size = 13;
+function textColor() {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? '#94A3B8' : '#64748B';
+}
+function gridColor() {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? '#334155' : '#E2E8F0';
+}
+
+// ============ TAB 2 CHARTS ============
+const ctxSeg = document.getElementById('segChart');
+if (ctxSeg) {
+  new Chart(ctxSeg, {
+    type: 'bar',
+    data: {
+      labels: ['FY22', 'FY23', 'FY24', 'FY25', 'FY26'],
+      datasets: [
+        { label: 'Music & Artist Mgmt', data: [420, 540, 600, 696, 814], backgroundColor: '#0F1F3D' },
+        { label: 'Video', data: [120, 140, 150, 197, 109], backgroundColor: '#1D4ED8' },
+        { label: 'Events', data: [36, 57, 53, 278, 62], backgroundColor: '#E8701A' }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 13 } } } },
+      scales: {
+        x: { stacked: true, ticks: { color: textColor() }, grid: { color: gridColor() } },
+        y: { stacked: true, ticks: { color: textColor() }, grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+const ctxMix = document.getElementById('mixChart');
+if (ctxMix) {
+  new Chart(ctxMix, {
+    type: 'doughnut',
+    data: {
+      labels: ['Music & Artist Mgmt', 'Video', 'Events'],
+      datasets: [{
+        data: [83, 11, 6],
+        backgroundColor: ['#0F1F3D', '#1D4ED8', '#E8701A'],
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 13 } } } }
+    }
+  });
+}
+
+// ============ TAB 3 CHARTS ============
+const ctxShare = document.getElementById('shareChart');
+if (ctxShare) {
+  new Chart(ctxShare, {
+    type: 'doughnut',
+    data: {
+      labels: ['Saregama (~50%)', 'T-Series (~25%)', 'Sony Music (~10%)', 'Others (~15%)'],
+      datasets: [{
+        data: [50, 25, 10, 15],
+        backgroundColor: ['#0F1F3D', '#E8701A', '#1D4ED8', '#94A3B8'],
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 12 } } } }
+    }
+  });
+}
+
+const ctxPeerBar = document.getElementById('peerBar');
+if (ctxPeerBar) {
+  new Chart(ctxPeerBar, {
+    type: 'bar',
+    data: {
+      labels: ['Saregama', 'Tips Ind', 'Sun TV'],
+      datasets: [
+        { label: 'P/E', data: [37, 55, 18], backgroundColor: '#E8701A' },
+        { label: 'ROE %', data: [12.5, 35, 20], backgroundColor: '#0F1F3D' }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 13 } } } },
+      scales: {
+        x: { ticks: { color: textColor() }, grid: { color: gridColor() } },
+        y: { ticks: { color: textColor() }, grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+// ============ TAB 4 CHARTS ============
+const ctxRevPat = document.getElementById('revPatChart');
+if (ctxRevPat) {
+  new Chart(ctxRevPat, {
+    type: 'line',
+    data: {
+      labels: ['FY17','FY18','FY19','FY20','FY21','FY22','FY23','FY24','FY25','FY26'],
+      datasets: [
+        { label: 'Revenue (₹ Cr)', data: [218, 357, 545, 521, 442, 576, 737, 803, 1171, 985], borderColor: '#0F1F3D', backgroundColor: 'rgba(15,31,61,0.1)', fill: true, tension: 0.3, yAxisID: 'y' },
+        { label: 'PAT (₹ Cr)', data: [9, 28, 54, 44, 113, 153, 185, 198, 204, 207], borderColor: '#E8701A', backgroundColor: 'rgba(232,112,26,0.1)', fill: false, tension: 0.3, yAxisID: 'y1' }
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { labels: { font: { size: 13 } } } },
+      scales: {
+        y: { type: 'linear', display: true, position: 'left', ticks: { color: textColor() }, grid: { color: gridColor() } },
+        y1: { type: 'linear', display: true, position: 'right', ticks: { color: textColor() }, grid: { drawOnChartArea: false } },
+        x: { ticks: { color: textColor() }, grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+const ctxEbitda = document.getElementById('ebitdaChart');
+if (ctxEbitda) {
+  new Chart(ctxEbitda, {
+    type: 'bar',
+    data: {
+      labels: ['FY18','FY19','FY20','FY21','FY22','FY23','FY24','FY25','FY26'],
+      datasets: [{ label: 'EBITDA Margin %', data: [10, 7, 12, 29, 35, 30, 31, 24, 30], backgroundColor: '#0F1F3D' }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 13 } } } },
+      scales: {
+        x: { ticks: { color: textColor() }, grid: { color: gridColor() } },
+        y: { ticks: { color: textColor(), callback: v => v+'%' }, grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+const ctxRoe = document.getElementById('roeChart');
+if (ctxRoe) {
+  new Chart(ctxRoe, {
+    type: 'line',
+    data: {
+      labels: ['FY20','FY21','FY22','FY23','FY24','FY25'],
+      datasets: [
+        { label: 'ROCE %', data: [15, 34, 23, 19, 18, 17], borderColor: '#0F1F3D', tension: 0.3 },
+        { label: 'ROE %', data: [11, 26, 14, 14, 14, 13], borderColor: '#E8701A', tension: 0.3 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 13 } } } },
+      scales: {
+        x: { ticks: { color: textColor() }, grid: { color: gridColor() } },
+        y: { ticks: { color: textColor(), callback: v => v+'%' }, grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+// ============ TAB 6 CHART ============
+const ctxEps = document.getElementById('epsChart');
+if (ctxEps) {
+  new Chart(ctxEps, {
+    type: 'line',
+    data: {
+      labels: ['FY17','FY18','FY19','FY20','FY21','FY22','FY23','FY24','FY25','FY26','FY27E','FY28E'],
+      datasets: [{
+        label: 'EPS (₹)',
+        data: [0.48, 1.64, 3.11, 2.53, 6.47, 7.91, 9.61, 10.25, 10.59, 10.75, 12.5, 14.5],
+        borderColor: '#E8701A',
+        backgroundColor: 'rgba(232,112,26,0.1)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 4,
+        segment: { borderDash: ctx => ctx.p0DataIndex >= 9 ? [6,4] : [] }
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 13 } } } },
+      scales: {
+        x: { ticks: { color: textColor() }, grid: { color: gridColor() } },
+        y: { ticks: { color: textColor() }, grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+// ============ TAB 8 CHARTS ============
+const ctxPeBand = document.getElementById('peBandChart');
+if (ctxPeBand) {
+  new Chart(ctxPeBand, {
+    type: 'bar',
+    data: {
+      labels: ['Min PE', '3Y Avg PE', 'Current PE', 'Peak PE'],
+      datasets: [{ label: 'PE Multiple', data: [20, 45, 37, 80], backgroundColor: ['#16A34A','#D97706','#E8701A','#DC2626'] }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: textColor() }, grid: { color: gridColor() } },
+        y: { ticks: { color: textColor() }, grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+const ctxEv = document.getElementById('evChart');
+if (ctxEv) {
+  new Chart(ctxEv, {
+    type: 'bar',
+    data: {
+      labels: ['Saregama EV/EBITDA', 'Tips Industries', 'Sun TV', 'Sector Median'],
+      datasets: [{ label: 'EV/EBITDA', data: [26, 40, 12, 22], backgroundColor: ['#E8701A','#94A3B8','#94A3B8','#0F1F3D'] }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: textColor(), font: { size: 12 } }, grid: { color: gridColor() } },
+        y: { ticks: { color: textColor() }, grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+// ============ TAB 12 CHARTS ============
+const ctxCapex = document.getElementById('capexChart');
+if (ctxCapex) {
+  new Chart(ctxCapex, {
+    type: 'bar',
+    data: {
+      labels: ['FY21','FY22','FY23','FY24','FY25'],
+      datasets: [
+        { label: 'CFO (₹ Cr)', data: [190, 94, 93, 93, 331], backgroundColor: '#0F1F3D' },
+        { label: 'Content Investment (₹ Cr)', data: [80, 150, 200, 280, 300], backgroundColor: '#E8701A' }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 13 } } } },
+      scales: {
+        x: { ticks: { color: textColor() }, grid: { color: gridColor() } },
+        y: { ticks: { color: textColor() }, grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+const ctxCfPat = document.getElementById('cfPatChart');
+if (ctxCfPat) {
+  new Chart(ctxCfPat, {
+    type: 'line',
+    data: {
+      labels: ['FY20','FY21','FY22','FY23','FY24','FY25'],
+      datasets: [{
+        label: 'CFO / PAT Ratio',
+        data: [1.80, 1.68, 0.61, 0.50, 0.47, 1.62],
+        borderColor: '#16A34A',
+        backgroundColor: 'rgba(22,163,74,0.1)',
+        fill: true,
+        tension: 0.3
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 13 } } } },
+      scales: {
+        x: { ticks: { color: textColor() }, grid: { color: gridColor() } },
+        y: { ticks: { color: textColor() }, grid: { color: gridColor() }, min: 0 }
+      }
+    }
+  });
+}
+
+// ============ TAB 13 CHARTS ============
+const ctxPromo = document.getElementById('promoChart');
+if (ctxPromo) {
+  new Chart(ctxPromo, {
+    type: 'line',
+    data: {
+      labels: ['Mar23','Jun23','Sep23','Dec23','Mar24','Jun24','Sep24','Dec24','Mar25','Jun25','Sep25','Dec25'],
+      datasets: [{
+        label: 'Promoter %',
+        data: [58.49, 58.83, 59.09, 59.09, 59.09, 59.22, 59.38, 59.50, 59.65, 59.65, 59.65, 60.39],
+        borderColor: '#0F1F3D',
+        backgroundColor: 'rgba(15,31,61,0.1)',
+        fill: true,
+        tension: 0.2
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 13 } } } },
+      scales: {
+        x: { ticks: { color: textColor(), font: { size: 11 }, maxRotation: 45 }, grid: { color: gridColor() } },
+        y: { ticks: { color: textColor(), callback: v => v+'%' }, grid: { color: gridColor() }, min: 55, max: 65 }
+      }
+    }
+  });
+}
+
+const ctxFiiDii = document.getElementById('fiiDiiChart');
+if (ctxFiiDii) {
+  new Chart(ctxFiiDii, {
+    type: 'line',
+    data: {
+      labels: ['Mar23','Jun23','Sep23','Dec23','Mar24','Jun24','Sep24','Dec24','Mar25','Jun25','Sep25','Dec25'],
+      datasets: [
+        { label: 'FII %', data: [17.70, 17.79, 17.12, 16.81, 16.05, 17.22, 17.29, 15.70, 16.45, 16.68, 16.82, 14.18], borderColor: '#1D4ED8', tension: 0.2 },
+        { label: 'DII %', data: [2.43, 2.27, 2.38, 2.62, 2.58, 3.22, 4.00, 4.68, 4.63, 5.23, 5.16, 5.04], borderColor: '#16A34A', tension: 0.2 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 13 } } } },
+      scales: {
+        x: { ticks: { color: textColor(), font: { size: 11 }, maxRotation: 45 }, grid: { color: gridColor() } },
+        y: { ticks: { color: textColor(), callback: v => v+'%' }, grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+// ============ TAB 15 CHARTS — LIQUIDITY ============
+const ctxWc = document.getElementById('wcChart');
+if (ctxWc) {
+  new Chart(ctxWc, {
+    type: 'line',
+    data: {
+      labels: ['FY20','FY21','FY22','FY23','FY24','FY25'],
+      datasets: [
+        { label: 'Debtor Days', data: [76, 72, 68, 73, 72, 45], borderColor: '#0F1F3D', tension: 0.3 },
+        { label: 'Working Capital Days', data: [98, 35, 83, 98, 121, 40], borderColor: '#E8701A', tension: 0.3 },
+        { label: 'Cash Conv. Cycle', data: [76, 264, 173, 226, 302, 120], borderColor: '#D97706', borderDash: [5,3], tension: 0.3 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 13 } } } },
+      scales: {
+        x: { ticks: { color: textColor() }, grid: { color: gridColor() } },
+        y: { ticks: { color: textColor() }, grid: { color: gridColor() }, title: { display: true, text: 'Days', color: textColor() } }
+      }
+    }
+  });
+}
+
+const ctxCashDebt = document.getElementById('cashDebtChart');
+if (ctxCashDebt) {
+  new Chart(ctxCashDebt, {
+    type: 'bar',
+    data: {
+      labels: ['FY21','FY22','FY23','FY24','FY25'],
+      datasets: [
+        { label: 'Investments + Cash (₹ Cr)', data: [137, 676, 239, 118, 111], backgroundColor: '#16A34A' },
+        { label: 'Borrowings (₹ Cr)', data: [1, 1, 1, 5, 3], backgroundColor: '#DC2626' }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 13 } } } },
+      scales: {
+        x: { ticks: { color: textColor() }, grid: { color: gridColor() } },
+        y: { ticks: { color: textColor() }, grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+// ============ TAB 16 CHARTS — TECHNICALS ============
+const ctxPrice = document.getElementById('priceChart');
+if (ctxPrice) {
+  new Chart(ctxPrice, {
+    type: 'line',
+    data: {
+      labels: ['Jun23','Sep23','Dec23','Mar24','Jun24','Sep24','Dec24','Mar25','Jun25','Sep25','Dec25','Mar26','May26'],
+      datasets: [
+        {
+          label: 'SAREGAMA Price (₹)',
+          data: [480, 510, 560, 530, 580, 603, 490, 558, 470, 430, 370, 335, 400],
+          borderColor: '#E8701A',
+          backgroundColor: 'rgba(232,112,26,0.08)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 4
+        },
+        {
+          label: '200DMA (Est.)',
+          data: [400, 430, 460, 480, 500, 520, 530, 520, 510, 490, 475, 465, 460],
+          borderColor: '#1D4ED8',
+          borderDash: [6, 4],
+          tension: 0.3,
+          pointRadius: 0
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 13 } } } },
+      scales: {
+        x: { ticks: { color: textColor(), font: { size: 11 }, maxRotation: 45 }, grid: { color: gridColor() } },
+        y: { ticks: { color: textColor() }, grid: { color: gridColor() }, min: 250, title: { display: true, text: '₹', color: textColor() } }
+      }
+    }
+  });
+}
+
+const ctxRelReturn = document.getElementById('relReturnChart');
+if (ctxRelReturn) {
+  new Chart(ctxRelReturn, {
+    type: 'bar',
+    data: {
+      labels: ['FY19','FY20','FY21','FY22','FY23','FY24','FY25','FY26'],
+      datasets: [
+        { label: 'SAREGAMA %', data: [180, -30, 220, 15, 10, -5, 5, -31], backgroundColor: '#E8701A' },
+        { label: 'Nifty 500 %', data: [12, -25, 90, 20, 2, 40, 18, 8], backgroundColor: '#0F1F3D' }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 13 } } } },
+      scales: {
+        x: { ticks: { color: textColor() }, grid: { color: gridColor() } },
+        y: { ticks: { color: textColor(), callback: v => v+'%' }, grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+const ctxQPrice = document.getElementById('qPriceChart');
+if (ctxQPrice) {
+  new Chart(ctxQPrice, {
+    type: 'bar',
+    data: {
+      labels: ['Q2FY25','Q3FY25','Q4FY25','Q1FY26','Q2FY26','Q3FY26','Q4FY26','May26'],
+      datasets: [
+        { label: 'Quarter High (₹)', data: [620, 603, 590, 510, 470, 430, 390, 415], backgroundColor: 'rgba(22,163,74,0.7)' },
+        { label: 'Quarter Low (₹)', data: [500, 480, 420, 360, 390, 340, 307, 370], backgroundColor: 'rgba(220,38,38,0.6)' }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 13 } } } },
+      scales: {
+        x: { ticks: { color: textColor(), font: { size: 11 }, maxRotation: 45 }, grid: { color: gridColor() } },
+        y: { ticks: { color: textColor() }, grid: { color: gridColor() }, min: 250, title: { display: true, text: '₹', color: textColor() } }
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>
